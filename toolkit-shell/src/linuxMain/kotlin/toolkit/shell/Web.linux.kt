@@ -4,15 +4,15 @@ package toolkit.shell
 
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.toCStringArray
 import kotlinx.cinterop.usePinned
 import toolkit.shell.curl.toolkit_web_body
 import toolkit.shell.curl.toolkit_web_free
 import toolkit.shell.curl.toolkit_web_get
-import toolkit.shell.curl.toolkit_web_post
+import toolkit.shell.curl.toolkit_web_send
 
 /** Linux: libcurl, loaded as it is first asked for (src/nativeInterop/cinterop/curl.def); nothing where the system has none. */
 actual object Web {
@@ -34,23 +34,25 @@ actual object Web {
         }
     }
 
-    actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? = memScoped {
-        val responseBody = alloc<toolkit_web_body>()
-        responseBody.data = null
-        responseBody.length = 0u
-        responseBody.failed = 0
+    actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? =
+        send("POST", url, mapOf("Content-Type" to contentType, "Accept" to "application/json"), body, timeoutMillis)
+
+    actual fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?, timeoutMillis: Int): WebResponse? = memScoped {
+        val answer = alloc<toolkit_web_body>()
+        answer.data = null
+        answer.length = 0u
+        answer.failed = 0
+        val lines = headers.map { (name, value) -> "$name: $value" }.toCStringArray(this)
         try {
-            val status = if (body.isNotEmpty()) {
-                body.usePinned {
-                    toolkit_web_post(url, contentType, it.addressOf(0), body.size.convert(), timeoutMillis.toLong(), responseBody.ptr)
-                }
-            } else {
-                toolkit_web_post(url, contentType, null, 0u, timeoutMillis.toLong(), responseBody.ptr)
+            val status = (body ?: ByteArray(0)).asUByteArray().usePinned {
+                toolkit_web_send(
+                    method, url, lines, headers.size, if (it.get().isEmpty()) null else it.addressOf(0),
+                    (body?.size ?: -1).toLong(), timeoutMillis.toLong(), answer.ptr,
+                )
             }
-            if (status <= 0L) null
-            else WebResponse(status.toInt(), responseBody.data?.readBytes(responseBody.length.toInt()) ?: ByteArray(0))
+            if (status <= 0L) null else WebResponse(status.toInt(), answer.data?.readBytes(answer.length.toInt()) ?: ByteArray(0))
         } finally {
-            toolkit_web_free(responseBody.ptr)
+            toolkit_web_free(answer.ptr)
         }
     }
 }

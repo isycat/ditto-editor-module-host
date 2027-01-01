@@ -83,28 +83,24 @@ static long toolkit_web_get(const char *url, const char *range, long timeoutMill
     return status;
 }
 
-/** POSTs [payload] ([payloadLen] bytes) with [contentType] to [url], within [timeoutMillis]: its HTTP status, 0 on error. */
-static long toolkit_web_post(const char *url, const char *contentType, const void *payload, size_t payloadLen, long timeoutMillis, toolkit_web_body *body) {
+/**
+ * Sends [method] to [url] with [count] header lines [lines] and [length] bytes [payload] (below 0 for none), redirects followed,
+ * within [timeoutMillis]: its HTTP status, 0 where nothing answered; the body in [body], to free.
+ */
+static long toolkit_web_send(const char *method, const char *url, char **lines, int count, const void *payload, long length, long timeoutMillis, toolkit_web_body *body) {
     pthread_once(&toolkit_curl_once, toolkit_curl_load);
     if (toolkit_curl.init == NULL || toolkit_curl.setopt == NULL || toolkit_curl.perform == NULL || toolkit_curl.getinfo == NULL || toolkit_curl.cleanup == NULL) return 0;
+    if (toolkit_curl.slist_append == NULL || toolkit_curl.slist_free == NULL) return 0;
     void *handle = toolkit_curl.init();
     if (handle == NULL) return 0;
     long status = 0;
     void *headers = NULL;
-    if (toolkit_curl.slist_append != NULL) {
-        if (contentType != NULL && contentType[0] != '\0') {
-            size_t hdrLen = strlen("Content-Type: ") + strlen(contentType) + 1;
-            char *hdr = (char *)malloc(hdrLen);
-            if (hdr != NULL) {
-                strcpy(hdr, "Content-Type: ");
-                strcat(hdr, contentType);
-                headers = toolkit_curl.slist_append(headers, hdr);
-                free(hdr);
-            }
-        }
-        headers = toolkit_curl.slist_append(headers, "Accept: application/json");
+    for (int i = 0; i < count; i++) {
+        void *longer = toolkit_curl.slist_append(headers, lines[i]);
+        if (longer == NULL) { toolkit_curl.slist_free(headers); toolkit_curl.cleanup(handle); return 0; }
+        headers = longer;
     }
-    // CURLOPT_URL, FOLLOWLOCATION, TIMEOUT_MS, CONNECTTIMEOUT_MS, NOSIGNAL, WRITEFUNCTION, WRITEDATA, ACCEPT_ENCODING, POST, POSTFIELDS, POSTFIELDSIZE, HTTPHEADER.
+    // CURLOPT_URL, FOLLOWLOCATION, TIMEOUT_MS, CONNECTTIMEOUT_MS, NOSIGNAL, WRITEFUNCTION, WRITEDATA, ACCEPT_ENCODING, USERAGENT.
     toolkit_curl.setopt(handle, 10002, url);
     toolkit_curl.setopt(handle, 52, 1L);
     toolkit_curl.setopt(handle, 155, timeoutMillis);
@@ -113,12 +109,18 @@ static long toolkit_web_post(const char *url, const char *contentType, const voi
     toolkit_curl.setopt(handle, 20011, toolkit_web_take);
     toolkit_curl.setopt(handle, 10001, (void *)body);
     toolkit_curl.setopt(handle, 10102, "");
-    toolkit_curl.setopt(handle, 47, 1L);
-    toolkit_curl.setopt(handle, 10015, payload != NULL ? payload : "");
-    toolkit_curl.setopt(handle, 60, (long)payloadLen);
+    toolkit_curl.setopt(handle, 10018, "toolkit");
+    // POST, POSTFIELDSIZE, POSTFIELDS, which send the bytes whatever the method is called by CUSTOMREQUEST; HTTPHEADER.
+    int get = strcmp(method, "GET") == 0, post = strcmp(method, "POST") == 0;
+    if (post || length >= 0) {
+        toolkit_curl.setopt(handle, 47, 1L);
+        toolkit_curl.setopt(handle, 60, length < 0 ? 0L : length);
+        toolkit_curl.setopt(handle, 10015, payload != NULL ? payload : "");
+    }
+    if (!post && !(get && length < 0)) toolkit_curl.setopt(handle, 10036, method);
     if (headers != NULL) toolkit_curl.setopt(handle, 10023, headers);
     if (toolkit_curl.perform(handle) == 0 && !body->failed) toolkit_curl.getinfo(handle, 0x200002, &status);
-    if (headers != NULL && toolkit_curl.slist_free != NULL) toolkit_curl.slist_free(headers);
+    if (headers != NULL) toolkit_curl.slist_free(headers);
     toolkit_curl.cleanup(handle);
     return status;
 }

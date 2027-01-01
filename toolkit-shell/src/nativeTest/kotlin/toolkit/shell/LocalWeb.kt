@@ -17,6 +17,9 @@ internal class Page(val status: Int, val body: String = "", val location: String
 internal class LocalWeb(private val pages: Map<String, Page>) : AutoCloseable {
     private val listener = Listener()
     val address = "http://127.0.0.1:${listener.port}"
+
+    /** What it was asked, each request as it came. */
+    val asked = ArrayList<String>()
     private val stopping = AtomicInt(0)
     private val worker = Worker.start(name = "local web")
     private val served = worker.execute(TransferMode.SAFE, { this }) { it.serve() }
@@ -45,6 +48,13 @@ internal class LocalWeb(private val pages: Map<String, Page>) : AutoCloseable {
             if (read <= 0) return
             request.append(buffer.decodeToString(0, read))
         }
+        val length = Regex("(?i)\r\nContent-Length: (\\d+)").find(request)?.groupValues?.get(1)?.toInt() ?: 0
+        while (request.length < request.indexOf("\r\n\r\n") + 4 + length) {
+            val read = connection.read(buffer)
+            if (read <= 0) return
+            request.append(buffer.decodeToString(0, read))
+        }
+        asked += request.toString()
         val path = request.lineSequence().first().split(' ').getOrNull(1) ?: "/"
         val page = pages[path] ?: Page(404, "not found")
         // A part of a page it has, where one is asked for.

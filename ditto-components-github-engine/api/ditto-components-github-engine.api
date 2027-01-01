@@ -1,0 +1,1106 @@
+public final class com/isycat/ditto/github/Answer {
+	public fun <init> (ILjava/lang/String;)V
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getStatus ()I
+}
+
+public final class com/isycat/ditto/github/BranchesKt {
+	public static final fun branches (Lcom/isycat/ditto/github/Repository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun defaultBranch (Lcom/isycat/ditto/github/Repository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun deleteBranch (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun deleteTag (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun makeBranch (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun makeTag (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun renameBranch (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun switchTo (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun tags (Lcom/isycat/ditto/github/Repository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/ChangeKind : java/lang/Enum {
+	public static final field ADDED Lcom/isycat/ditto/github/ChangeKind;
+	public static final field CONFLICTED Lcom/isycat/ditto/github/ChangeKind;
+	public static final field DELETED Lcom/isycat/ditto/github/ChangeKind;
+	public static final field MODIFIED Lcom/isycat/ditto/github/ChangeKind;
+	public static final field RENAMED Lcom/isycat/ditto/github/ChangeKind;
+	public static final field UNTRACKED Lcom/isycat/ditto/github/ChangeKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/ditto/github/ChangeKind;
+	public static fun values ()[Lcom/isycat/ditto/github/ChangeKind;
+}
+
+public final class com/isycat/ditto/github/Changed {
+	public fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/Changed$How;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/Changed$How;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/isycat/ditto/github/Changed$How;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lcom/isycat/ditto/github/Changed$How;Ljava/lang/String;)Lcom/isycat/ditto/github/Changed;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/Changed;Ljava/lang/String;Lcom/isycat/ditto/github/Changed$How;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/Changed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFrom ()Ljava/lang/String;
+	public final fun getHow ()Lcom/isycat/ditto/github/Changed$How;
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/Changed$How : java/lang/Enum {
+	public static final field ADDED Lcom/isycat/ditto/github/Changed$How;
+	public static final field MODIFIED Lcom/isycat/ditto/github/Changed$How;
+	public static final field REMOVED Lcom/isycat/ditto/github/Changed$How;
+	public static final field RENAMED Lcom/isycat/ditto/github/Changed$How;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/ditto/github/Changed$How;
+	public static fun values ()[Lcom/isycat/ditto/github/Changed$How;
+}
+
+public final class com/isycat/ditto/github/Commit {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/Commit;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/Commit;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/Commit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getDate ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getParents ()Ljava/util/List;
+	public final fun getSha ()Ljava/lang/String;
+	public final fun getTree ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ConflictResolution : java/lang/Enum {
+	public static final field OURS Lcom/isycat/ditto/github/ConflictResolution;
+	public static final field THEIRS Lcom/isycat/ditto/github/ConflictResolution;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/ditto/github/ConflictResolution;
+	public static fun values ()[Lcom/isycat/ditto/github/ConflictResolution;
+}
+
+public final class com/isycat/ditto/github/Connection {
+	public fun <init> (Lcom/isycat/ditto/github/Http;Ljava/lang/String;Lcom/isycat/ditto/github/GitHubPages;Lcom/isycat/ditto/github/SignedIn;Lcom/isycat/ditto/github/Randomness;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/isycat/ditto/github/Http;Ljava/lang/String;Lcom/isycat/ditto/github/GitHubPages;Lcom/isycat/ditto/github/SignedIn;Lcom/isycat/ditto/github/Randomness;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun access (JLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun cancel ()V
+	public final fun choose (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun connect (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun disconnect (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun offered (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun repositories (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun signIn (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun token (J)Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ContentKt {
+	public static final fun blobOf ([B)Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/DesktopKt {
+	public static final fun desktopGitHub (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/isycat/ditto/github/GitHub;
+}
+
+public final class com/isycat/ditto/github/Edit {
+	public static final field Companion Lcom/isycat/ditto/github/Edit$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/Edit;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/Edit;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/Edit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlob ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/isycat/ditto/github/Edit$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/isycat/ditto/github/Edit$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/isycat/ditto/github/Edit;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/isycat/ditto/github/Edit;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/Edit$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/FolderCopy : com/isycat/ditto/github/KeptCopy {
+	public fun <init> (Ltoolkit/files/FilePath;Ljava/lang/String;Lkotlin/coroutines/CoroutineContext;)V
+	public synthetic fun <init> (Ltoolkit/files/FilePath;Ljava/lang/String;Lkotlin/coroutines/CoroutineContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun content (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun copy (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun drop (Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun forget (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun keep (Lcom/isycat/ditto/github/WorkingCopy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun keep (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/isycat/ditto/github/GitActionResult {
+}
+
+public final class com/isycat/ditto/github/GitActionResult$Failed : com/isycat/ditto/github/GitActionResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitActionResult$Failed;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitActionResult$Failed;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitActionResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitActionResult$NotOnGitHub : com/isycat/ditto/github/GitActionResult {
+	public fun <init> (Lcom/isycat/ditto/github/GitHubFailure;)V
+	public final fun component1 ()Lcom/isycat/ditto/github/GitHubFailure;
+	public final fun copy (Lcom/isycat/ditto/github/GitHubFailure;)Lcom/isycat/ditto/github/GitActionResult$NotOnGitHub;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitActionResult$NotOnGitHub;Lcom/isycat/ditto/github/GitHubFailure;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitActionResult$NotOnGitHub;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWhy ()Lcom/isycat/ditto/github/GitHubFailure;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitActionResult$Ok : com/isycat/ditto/github/GitActionResult {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitActionResult$Ok;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitActionResult$Ok;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitActionResult$Ok;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/ditto/github/GitBackend {
+	public abstract fun commitFiles (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun findRepoRoot (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun readFile (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun readFile$default (Lcom/isycat/ditto/github/GitBackend;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun run (Ljava/lang/String;Lcom/isycat/ditto/github/GitOp;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun snapshot (Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun watchRepo (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/isycat/ditto/github/GitBackend$DefaultImpls {
+	public static synthetic fun readFile$default (Lcom/isycat/ditto/github/GitBackend;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/GitBackendKt {
+	public static final field THEIRS_MERGED Ljava/lang/String;
+	public static final field THEIRS_REVERTED Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitBranch {
+	public fun <init> (Ljava/lang/String;ZZLjava/lang/String;IILjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ZZLjava/lang/String;IILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;ZZLjava/lang/String;IILjava/lang/String;)Lcom/isycat/ditto/github/GitBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitBranch;Ljava/lang/String;ZZLjava/lang/String;IILjava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAhead ()I
+	public final fun getBehind ()I
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTipHash ()Ljava/lang/String;
+	public final fun getUpstream ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isCurrent ()Z
+	public final fun isRemote ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitChange {
+	public fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;ZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/isycat/ditto/github/ChangeKind;
+	public final fun component3 ()Z
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;ZLjava/lang/String;)Lcom/isycat/ditto/github/GitChange;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitChange;Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;ZLjava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lcom/isycat/ditto/github/ChangeKind;
+	public final fun getOldPath ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getStaged ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitCommit {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Lcom/isycat/ditto/github/GitCommit;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitCommit;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitCommit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAuthor ()Ljava/lang/String;
+	public final fun getDateIso ()Ljava/lang/String;
+	public final fun getHash ()Ljava/lang/String;
+	public final fun getParents ()Ljava/util/List;
+	public final fun getRefs ()Ljava/util/List;
+	public final fun getShortHash ()Ljava/lang/String;
+	public final fun getSubject ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitCommitFile {
+	public fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/isycat/ditto/github/ChangeKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;Ljava/lang/String;)Lcom/isycat/ditto/github/GitCommitFile;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitCommitFile;Ljava/lang/String;Lcom/isycat/ditto/github/ChangeKind;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitCommitFile;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lcom/isycat/ditto/github/ChangeKind;
+	public final fun getOldPath ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitHub {
+	public fun <init> (Lcom/isycat/ditto/github/Http;Lcom/isycat/ditto/github/Connection;Lkotlin/jvm/functions/Function1;)V
+	public final fun connect (Lcom/isycat/ditto/github/Given;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun disconnect (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getConnection ()Lcom/isycat/ditto/github/Connection;
+	public final fun repository (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/GitHubApi {
+	public fun <init> (Lcom/isycat/ditto/github/Http;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public synthetic fun <init> (Lcom/isycat/ditto/github/Http;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun changed (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun commit (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun commit (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun commit$default (Lcom/isycat/ditto/github/GitHubApi;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Ljava/util/List;Ljava/util/Map;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun commits (Ljava/lang/String;IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun content (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun files (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getName ()Ljava/lang/String;
+	public final fun head (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun move (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun start (Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/GitHubBackend : com/isycat/ditto/github/GitBackend {
+	public fun <init> (Lcom/isycat/ditto/github/GitHub;)V
+	public fun commitFiles (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun findRepoRoot (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun readFile (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun run (Ljava/lang/String;Lcom/isycat/ditto/github/GitOp;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun snapshot (Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun watchRepo (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public abstract class com/isycat/ditto/github/GitHubFailure : java/lang/Exception {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$Moved : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$NameTaken : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$NotAllowed : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$NotCommitted : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$NotMerged : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$NothingStaged : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$Offline : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> (Ljava/lang/Throwable;)V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$SideToChoose : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$SignedOut : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$TooMany : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$Unexpected : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> (I)V
+	public final fun getStatus ()I
+}
+
+public final class com/isycat/ditto/github/GitHubFailure$Workflows : com/isycat/ditto/github/GitHubFailure {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/GitHubKt {
+	public static final fun isOnGitHub (Ljava/lang/String;)Z
+}
+
+public abstract interface class com/isycat/ditto/github/GitHubPages {
+	public abstract fun done ()V
+	public abstract fun open (Ljava/lang/String;)V
+	public abstract fun visit (Lcom/isycat/ditto/github/SignIn;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/GitHubPlace {
+	public static final field Companion Lcom/isycat/ditto/github/GitHubPlace$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/GitHubPlace;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitHubPlace;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitHubPlace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDirectory ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPath ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitHubPlace$Companion {
+	public final fun of (Ljava/lang/String;)Lcom/isycat/ditto/github/GitHubPlace;
+}
+
+public abstract interface class com/isycat/ditto/github/GitOp {
+}
+
+public final class com/isycat/ditto/github/GitOp$AbortMerge : com/isycat/ditto/github/GitOp {
+	public static final field INSTANCE Lcom/isycat/ditto/github/GitOp$AbortMerge;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$AbortRevert : com/isycat/ditto/github/GitOp {
+	public static final field INSTANCE Lcom/isycat/ditto/github/GitOp$AbortRevert;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$CheckoutRemoteBranch : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$CheckoutRemoteBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$CheckoutRemoteBranch;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$CheckoutRemoteBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRemoteBranch ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Commit : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$Commit;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$Commit;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$Commit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$CreateBranch : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Z)Lcom/isycat/ditto/github/GitOp$CreateBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$CreateBranch;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$CreateBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCheckout ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getStartPoint ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$CreateTag : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$CreateTag;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$CreateTag;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$CreateTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTarget ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$DeleteBranch : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lcom/isycat/ditto/github/GitOp$DeleteBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$DeleteBranch;Ljava/lang/String;ZILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$DeleteBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getForce ()Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$DeleteTag : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$DeleteTag;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$DeleteTag;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$DeleteTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Discard : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lcom/isycat/ditto/github/GitOp$Discard;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$Discard;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$Discard;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPaths ()Ljava/util/List;
+	public final fun getUntracked ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Fetch : com/isycat/ditto/github/GitOp {
+	public static final field INSTANCE Lcom/isycat/ditto/github/GitOp$Fetch;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$MergeBranch : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$MergeBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$MergeBranch;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$MergeBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBranch ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Pull : com/isycat/ditto/github/GitOp {
+	public static final field INSTANCE Lcom/isycat/ditto/github/GitOp$Pull;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Push : com/isycat/ditto/github/GitOp {
+	public static final field INSTANCE Lcom/isycat/ditto/github/GitOp$Push;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$RenameBranch : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$RenameBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$RenameBranch;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$RenameBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNewName ()Ljava/lang/String;
+	public final fun getOldName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$ResolveConflict : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/ConflictResolution;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/isycat/ditto/github/ConflictResolution;
+	public final fun copy (Ljava/lang/String;Lcom/isycat/ditto/github/ConflictResolution;)Lcom/isycat/ditto/github/GitOp$ResolveConflict;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$ResolveConflict;Ljava/lang/String;Lcom/isycat/ditto/github/ConflictResolution;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$ResolveConflict;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPath ()Ljava/lang/String;
+	public final fun getResolution ()Lcom/isycat/ditto/github/ConflictResolution;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$RevertCommit : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$RevertCommit;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$RevertCommit;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$RevertCommit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHash ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$SetRemote : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$SetRemote;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$SetRemote;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$SetRemote;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Stage : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/isycat/ditto/github/GitOp$Stage;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$Stage;Ljava/util/List;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$Stage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPaths ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Stash : com/isycat/ditto/github/GitOp {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$Stash;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$Stash;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$Stash;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$SwitchBranch : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/GitOp$SwitchBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$SwitchBranch;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$SwitchBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBranch ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitOp$Unstage : com/isycat/ditto/github/GitOp {
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/isycat/ditto/github/GitOp$Unstage;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitOp$Unstage;Ljava/util/List;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitOp$Unstage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPaths ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitRef {
+	public fun <init> (Ljava/lang/String;Lcom/isycat/ditto/github/GitRefKind;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/isycat/ditto/github/GitRefKind;
+	public final fun copy (Ljava/lang/String;Lcom/isycat/ditto/github/GitRefKind;)Lcom/isycat/ditto/github/GitRef;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitRef;Ljava/lang/String;Lcom/isycat/ditto/github/GitRefKind;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitRef;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKind ()Lcom/isycat/ditto/github/GitRefKind;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitRefKind : java/lang/Enum {
+	public static final field HEAD Lcom/isycat/ditto/github/GitRefKind;
+	public static final field LOCAL_BRANCH Lcom/isycat/ditto/github/GitRefKind;
+	public static final field REMOTE_BRANCH Lcom/isycat/ditto/github/GitRefKind;
+	public static final field TAG Lcom/isycat/ditto/github/GitRefKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/ditto/github/GitRefKind;
+	public static fun values ()[Lcom/isycat/ditto/github/GitRefKind;
+}
+
+public final class com/isycat/ditto/github/GitRepoSnapshot {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/String;ZZZLjava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/String;ZZZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Z
+	public final fun component15 ()Ljava/lang/String;
+	public final fun component16 ()Z
+	public final fun component17 ()Z
+	public final fun component18 ()Z
+	public final fun component19 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/String;ZZZLjava/lang/String;)Lcom/isycat/ditto/github/GitRepoSnapshot;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitRepoSnapshot;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/lang/String;ZZZLjava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitRepoSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAhead ()I
+	public final fun getBehind ()I
+	public final fun getBranch ()Ljava/lang/String;
+	public final fun getBranches ()Ljava/util/List;
+	public final fun getBranchesRead ()Z
+	public final fun getChanges ()Ljava/util/List;
+	public final fun getCommits ()Ljava/util/List;
+	public final fun getDetachedHash ()Ljava/lang/String;
+	public final fun getHasMoreCommits ()Z
+	public final fun getHistoryRead ()Z
+	public final fun getMainBranch ()Ljava/lang/String;
+	public final fun getMerging ()Z
+	public final fun getOnGitHub ()Ljava/lang/String;
+	public final fun getProjectSubdir ()Ljava/lang/String;
+	public final fun getRemoteUrl ()Ljava/lang/String;
+	public final fun getRepoRoot ()Ljava/lang/String;
+	public final fun getReverting ()Z
+	public final fun getTags ()Ljava/util/List;
+	public final fun getUnfinished ()Z
+	public final fun getUpstream ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitSetUpFailed : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitTag {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/GitTag;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/GitTag;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/GitTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDateIso ()Ljava/lang/String;
+	public final fun getHash ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/GitWhereItIs : com/isycat/ditto/github/GitBackend {
+	public fun <init> (Lcom/isycat/ditto/github/GitBackend;Lcom/isycat/ditto/github/GitBackend;)V
+	public fun commitFiles (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun findRepoRoot (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun readFile (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun run (Ljava/lang/String;Lcom/isycat/ditto/github/GitOp;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun snapshot (Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun watchRepo (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/isycat/ditto/github/Given {
+	public static final field Companion Lcom/isycat/ditto/github/Given$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;Z)V
+	public synthetic fun <init> (JLjava/lang/String;Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Z
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;Z)Lcom/isycat/ditto/github/Given;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/Given;JLjava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/isycat/ditto/github/Given;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBranch ()Ljava/lang/String;
+	public final fun getId ()J
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPrivate ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/isycat/ditto/github/Given$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/isycat/ditto/github/Given$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/isycat/ditto/github/Given;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/isycat/ditto/github/Given;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/Given$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/isycat/ditto/github/Http {
+	public abstract fun send (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/isycat/ditto/github/KeptCopy {
+	public abstract fun content (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun copy (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun drop (Ljava/util/Set;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun forget (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun keep (Lcom/isycat/ditto/github/WorkingCopy;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun keep (Ljava/lang/String;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/Link {
+	public static final field Companion Lcom/isycat/ditto/github/Link$Companion;
+	public fun <init> (JLjava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (JLjava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/Link;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/Link;JLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/Link;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBranch ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNumber ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/isycat/ditto/github/Link$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/isycat/ditto/github/Link$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/isycat/ditto/github/Link;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/isycat/ditto/github/Link;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/Link$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/LocalGit : com/isycat/ditto/github/GitBackend {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Lkotlin/coroutines/CoroutineContext;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/coroutines/CoroutineContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun commitFiles (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun findRepoRoot (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun readFile (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun run (Ljava/lang/String;Lcom/isycat/ditto/github/GitOp;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setUp (Ltoolkit/files/FilePath;Lcom/isycat/ditto/github/ProjectGitSetup;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun setUp$default (Lcom/isycat/ditto/github/LocalGit;Ltoolkit/files/FilePath;Lcom/isycat/ditto/github/ProjectGitSetup;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun snapshot (Ljava/lang/String;Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun watchRepo (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public final class com/isycat/ditto/github/MergesKt {
+	public static final fun merge (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun revert (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/Merging {
+	public static final field Companion Lcom/isycat/ditto/github/Merging$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;)Lcom/isycat/ditto/github/Merging;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/Merging;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Lcom/isycat/ditto/github/Merging;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBranch ()Ljava/lang/String;
+	public final fun getCommit ()Ljava/lang/String;
+	public final fun getThere ()Ljava/util/Set;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/isycat/ditto/github/Merging$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/isycat/ditto/github/Merging$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/isycat/ditto/github/Merging;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/isycat/ditto/github/Merging;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/Merging$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/Named {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/Named;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/Named;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/Named;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getSha ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class com/isycat/ditto/github/NotConnected : java/lang/Exception {
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class com/isycat/ditto/github/NotConnected$Blocked : com/isycat/ditto/github/NotConnected {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/NotConnected$Declined : com/isycat/ditto/github/NotConnected {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/NotConnected$NoAccess : com/isycat/ditto/github/NotConnected {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/NotConnected$SignedOut : com/isycat/ditto/github/NotConnected {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/NotConnected$Stale : com/isycat/ditto/github/NotConnected {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/NotConnected$Unavailable : com/isycat/ditto/github/NotConnected {
+	public fun <init> ()V
+}
+
+public final class com/isycat/ditto/github/ProjectGit {
+	public static final field INSTANCE Lcom/isycat/ditto/github/ProjectGit;
+	public final fun parseRemote (Ljava/lang/String;)Lcom/isycat/ditto/github/RemoteInput;
+	public final fun remoteUrlOf (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ProjectGitSetup {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/ProjectGitSetup;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ProjectGitSetup;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ProjectGitSetup;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRemoteUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/isycat/ditto/github/Randomness {
+	public abstract fun bytes (I)[B
+}
+
+public abstract interface class com/isycat/ditto/github/RemoteInput {
+}
+
+public final class com/isycat/ditto/github/RemoteInput$Invalid : com/isycat/ditto/github/RemoteInput {
+	public static final field INSTANCE Lcom/isycat/ditto/github/RemoteInput$Invalid;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/RemoteInput$None : com/isycat/ditto/github/RemoteInput {
+	public static final field INSTANCE Lcom/isycat/ditto/github/RemoteInput$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/RemoteInput$Valid : com/isycat/ditto/github/RemoteInput {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/RemoteInput$Valid;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/RemoteInput$Valid;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/RemoteInput$Valid;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/Repository {
+	public fun <init> (Lcom/isycat/ditto/github/Link;Lcom/isycat/ditto/github/GitHubApi;Lcom/isycat/ditto/github/KeptCopy;)V
+	public final fun change (Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun commit (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun content (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun forget (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCopy ()Lcom/isycat/ditto/github/WorkingCopy;
+	public final fun history (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun open (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun update (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun writeContents (Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/RepositoryKt {
+	public static final fun behind (Lcom/isycat/ditto/github/Repository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun changed (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun committed (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun read (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun read (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun read (Lcom/isycat/ditto/github/Repository;Ljava/util/Collection;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun theirs (Lcom/isycat/ditto/github/Repository;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun write (Lcom/isycat/ditto/github/Repository;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/Returned {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getBack ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/Map;
+}
+
+public final class com/isycat/ditto/github/SignIn {
+	public static final field Companion Lcom/isycat/ditto/github/SignIn$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getCallback ()Ljava/lang/String;
+	public final fun getClient ()Ljava/lang/String;
+	public final fun getConnected ()Ljava/lang/String;
+	public final fun getSlug ()Ljava/lang/String;
+}
+
+public final synthetic class com/isycat/ditto/github/SignIn$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/isycat/ditto/github/SignIn$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/isycat/ditto/github/SignIn;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/isycat/ditto/github/SignIn;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/SignIn$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/isycat/ditto/github/SignedIn {
+	public abstract fun keep (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun kept (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/SignedInMeanwhile : com/isycat/ditto/github/SignedIn {
+	public fun <init> ()V
+	public fun keep (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun kept (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/SystemCredentials : com/isycat/ditto/github/SignedIn {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun getLasts ()Z
+	public fun keep (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun kept (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/SystemHttp : com/isycat/ditto/github/Http {
+	public fun <init> ()V
+	public fun send (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/SystemPages : com/isycat/ditto/github/GitHubPages {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public fun done ()V
+	public fun open (Ljava/lang/String;)V
+	public fun visit (Lcom/isycat/ditto/github/SignIn;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/SystemRandomness : com/isycat/ditto/github/Randomness {
+	public static final field INSTANCE Lcom/isycat/ditto/github/SystemRandomness;
+	public fun bytes (I)[B
+}
+
+public final class com/isycat/ditto/github/Unreachable : java/lang/Exception {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class com/isycat/ditto/github/WorkingCopy {
+	public static final field Companion Lcom/isycat/ditto/github/WorkingCopy$Companion;
+	public fun <init> (Lcom/isycat/ditto/github/Link;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Lcom/isycat/ditto/github/Merging;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/isycat/ditto/github/Link;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Lcom/isycat/ditto/github/Merging;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/isycat/ditto/github/Link;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/Map;
+	public final fun component4 ()Ljava/util/Map;
+	public final fun component5 ()Ljava/util/Map;
+	public final fun component6 ()Ljava/util/Map;
+	public final fun component7 ()Lcom/isycat/ditto/github/Merging;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Lcom/isycat/ditto/github/Link;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Lcom/isycat/ditto/github/Merging;Ljava/lang/String;)Lcom/isycat/ditto/github/WorkingCopy;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/WorkingCopy;Lcom/isycat/ditto/github/Link;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Lcom/isycat/ditto/github/Merging;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/WorkingCopy;
+	public final fun discard (Ljava/util/Collection;)Lcom/isycat/ditto/github/WorkingCopy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBase ()Ljava/lang/String;
+	public final fun getBlobs ()Ljava/util/Set;
+	public final fun getClean ()Z
+	public final fun getConflicts ()Ljava/util/Map;
+	public final fun getEdited ()Ljava/util/Map;
+	public final fun getFiles ()Ljava/util/Map;
+	public final fun getLink ()Lcom/isycat/ditto/github/Link;
+	public final fun getMerging ()Lcom/isycat/ditto/github/Merging;
+	public final fun getPaths ()Ljava/util/Set;
+	public final fun getReverting ()Ljava/lang/String;
+	public final fun getStaged ()Ljava/util/Map;
+	public final fun getUnfinished ()Z
+	public fun hashCode ()I
+	public final fun movedTo (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Lcom/isycat/ditto/github/WorkingCopy;
+	public final fun resolve (Ljava/lang/String;Z)Lcom/isycat/ditto/github/WorkingCopy;
+	public final fun stage (Ljava/util/Collection;)Lcom/isycat/ditto/github/WorkingCopy;
+	public final fun taking (Ljava/util/Map;Ljava/util/Map;)Lcom/isycat/ditto/github/WorkingCopy;
+	public fun toString ()Ljava/lang/String;
+	public final fun undone ()Lcom/isycat/ditto/github/WorkingCopy;
+	public final fun unstage (Ljava/util/Collection;)Lcom/isycat/ditto/github/WorkingCopy;
+	public final fun write (Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/WorkingCopy;
+}
+
+public final synthetic class com/isycat/ditto/github/WorkingCopy$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/isycat/ditto/github/WorkingCopy$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/isycat/ditto/github/WorkingCopy;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/isycat/ditto/github/WorkingCopy;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/isycat/ditto/github/WorkingCopy$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+

@@ -1,0 +1,1278 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Alias: native => [linuxX64, macosArm64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:ditto-components-github-engine>
+final enum class com.isycat.ditto.github/ChangeKind : kotlin/Enum<com.isycat.ditto.github/ChangeKind> { // com.isycat.ditto.github/ChangeKind|null[0]
+    enum entry ADDED // com.isycat.ditto.github/ChangeKind.ADDED|null[0]
+    enum entry CONFLICTED // com.isycat.ditto.github/ChangeKind.CONFLICTED|null[0]
+    enum entry DELETED // com.isycat.ditto.github/ChangeKind.DELETED|null[0]
+    enum entry MODIFIED // com.isycat.ditto.github/ChangeKind.MODIFIED|null[0]
+    enum entry RENAMED // com.isycat.ditto.github/ChangeKind.RENAMED|null[0]
+    enum entry UNTRACKED // com.isycat.ditto.github/ChangeKind.UNTRACKED|null[0]
+
+    final val entries // com.isycat.ditto.github/ChangeKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.ditto.github/ChangeKind> // com.isycat.ditto.github/ChangeKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.ditto.github/ChangeKind // com.isycat.ditto.github/ChangeKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.ditto.github/ChangeKind> // com.isycat.ditto.github/ChangeKind.values|values#static(){}[0]
+}
+
+final enum class com.isycat.ditto.github/ConflictResolution : kotlin/Enum<com.isycat.ditto.github/ConflictResolution> { // com.isycat.ditto.github/ConflictResolution|null[0]
+    enum entry OURS // com.isycat.ditto.github/ConflictResolution.OURS|null[0]
+    enum entry THEIRS // com.isycat.ditto.github/ConflictResolution.THEIRS|null[0]
+
+    final val entries // com.isycat.ditto.github/ConflictResolution.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.ditto.github/ConflictResolution> // com.isycat.ditto.github/ConflictResolution.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.ditto.github/ConflictResolution // com.isycat.ditto.github/ConflictResolution.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.ditto.github/ConflictResolution> // com.isycat.ditto.github/ConflictResolution.values|values#static(){}[0]
+}
+
+final enum class com.isycat.ditto.github/GitRefKind : kotlin/Enum<com.isycat.ditto.github/GitRefKind> { // com.isycat.ditto.github/GitRefKind|null[0]
+    enum entry HEAD // com.isycat.ditto.github/GitRefKind.HEAD|null[0]
+    enum entry LOCAL_BRANCH // com.isycat.ditto.github/GitRefKind.LOCAL_BRANCH|null[0]
+    enum entry REMOTE_BRANCH // com.isycat.ditto.github/GitRefKind.REMOTE_BRANCH|null[0]
+    enum entry TAG // com.isycat.ditto.github/GitRefKind.TAG|null[0]
+
+    final val entries // com.isycat.ditto.github/GitRefKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.ditto.github/GitRefKind> // com.isycat.ditto.github/GitRefKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.ditto.github/GitRefKind // com.isycat.ditto.github/GitRefKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.ditto.github/GitRefKind> // com.isycat.ditto.github/GitRefKind.values|values#static(){}[0]
+}
+
+abstract fun interface com.isycat.ditto.github/Http { // com.isycat.ditto.github/Http|null[0]
+    abstract suspend fun send(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String?): com.isycat.ditto.github/Answer // com.isycat.ditto.github/Http.send|send(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?){}[0]
+}
+
+abstract fun interface com.isycat.ditto.github/Randomness { // com.isycat.ditto.github/Randomness|null[0]
+    abstract fun bytes(kotlin/Int): kotlin/ByteArray // com.isycat.ditto.github/Randomness.bytes|bytes(kotlin.Int){}[0]
+}
+
+abstract interface com.isycat.ditto.github/GitBackend { // com.isycat.ditto.github/GitBackend|null[0]
+    abstract fun watchRepo(kotlin/String): kotlinx.coroutines.flow/Flow<kotlin/Unit> // com.isycat.ditto.github/GitBackend.watchRepo|watchRepo(kotlin.String){}[0]
+    abstract suspend fun commitFiles(kotlin/String, kotlin/String): kotlin.collections/List<com.isycat.ditto.github/GitCommitFile> // com.isycat.ditto.github/GitBackend.commitFiles|commitFiles(kotlin.String;kotlin.String){}[0]
+    abstract suspend fun findRepoRoot(kotlin/String): kotlin/String? // com.isycat.ditto.github/GitBackend.findRepoRoot|findRepoRoot(kotlin.String){}[0]
+    abstract suspend fun readFile(kotlin/String, kotlin/String, kotlin/String? = ...): kotlin/String? // com.isycat.ditto.github/GitBackend.readFile|readFile(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    abstract suspend fun run(kotlin/String, com.isycat.ditto.github/GitOp): com.isycat.ditto.github/GitActionResult // com.isycat.ditto.github/GitBackend.run|run(kotlin.String;com.isycat.ditto.github.GitOp){}[0]
+    abstract suspend fun snapshot(kotlin/String, kotlin/String, kotlin/Int): com.isycat.ditto.github/GitRepoSnapshot // com.isycat.ditto.github/GitBackend.snapshot|snapshot(kotlin.String;kotlin.String;kotlin.Int){}[0]
+}
+
+abstract interface com.isycat.ditto.github/GitHubPages { // com.isycat.ditto.github/GitHubPages|null[0]
+    abstract fun done() // com.isycat.ditto.github/GitHubPages.done|done(){}[0]
+    abstract fun open(kotlin/String) // com.isycat.ditto.github/GitHubPages.open|open(kotlin.String){}[0]
+    abstract suspend fun visit(com.isycat.ditto.github/SignIn, kotlin/Function2<kotlin/String, kotlin/String?, kotlin/String>): com.isycat.ditto.github/Returned // com.isycat.ditto.github/GitHubPages.visit|visit(com.isycat.ditto.github.SignIn;kotlin.Function2<kotlin.String,kotlin.String?,kotlin.String>){}[0]
+}
+
+abstract interface com.isycat.ditto.github/KeptCopy { // com.isycat.ditto.github/KeptCopy|null[0]
+    abstract suspend fun content(kotlin/String): kotlin/ByteArray? // com.isycat.ditto.github/KeptCopy.content|content(kotlin.String){}[0]
+    abstract suspend fun copy(): com.isycat.ditto.github/WorkingCopy? // com.isycat.ditto.github/KeptCopy.copy|copy(){}[0]
+    abstract suspend fun drop(kotlin.collections/Set<kotlin/String>) // com.isycat.ditto.github/KeptCopy.drop|drop(kotlin.collections.Set<kotlin.String>){}[0]
+    abstract suspend fun forget() // com.isycat.ditto.github/KeptCopy.forget|forget(){}[0]
+    abstract suspend fun keep(com.isycat.ditto.github/WorkingCopy) // com.isycat.ditto.github/KeptCopy.keep|keep(com.isycat.ditto.github.WorkingCopy){}[0]
+    abstract suspend fun keep(kotlin/String, kotlin/ByteArray) // com.isycat.ditto.github/KeptCopy.keep|keep(kotlin.String;kotlin.ByteArray){}[0]
+}
+
+abstract interface com.isycat.ditto.github/SignedIn { // com.isycat.ditto.github/SignedIn|null[0]
+    abstract suspend fun keep(kotlin/String?) // com.isycat.ditto.github/SignedIn.keep|keep(kotlin.String?){}[0]
+    abstract suspend fun kept(): kotlin/String? // com.isycat.ditto.github/SignedIn.kept|kept(){}[0]
+}
+
+sealed interface com.isycat.ditto.github/GitActionResult { // com.isycat.ditto.github/GitActionResult|null[0]
+    final class Failed : com.isycat.ditto.github/GitActionResult { // com.isycat.ditto.github/GitActionResult.Failed|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitActionResult.Failed.<init>|<init>(kotlin.String){}[0]
+
+        final val reason // com.isycat.ditto.github/GitActionResult.Failed.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String // com.isycat.ditto.github/GitActionResult.Failed.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitActionResult.Failed.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitActionResult.Failed // com.isycat.ditto.github/GitActionResult.Failed.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitActionResult.Failed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitActionResult.Failed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitActionResult.Failed.toString|toString(){}[0]
+    }
+
+    final class NotOnGitHub : com.isycat.ditto.github/GitActionResult { // com.isycat.ditto.github/GitActionResult.NotOnGitHub|null[0]
+        constructor <init>(com.isycat.ditto.github/GitHubFailure) // com.isycat.ditto.github/GitActionResult.NotOnGitHub.<init>|<init>(com.isycat.ditto.github.GitHubFailure){}[0]
+
+        final val why // com.isycat.ditto.github/GitActionResult.NotOnGitHub.why|{}why[0]
+            final fun <get-why>(): com.isycat.ditto.github/GitHubFailure // com.isycat.ditto.github/GitActionResult.NotOnGitHub.why.<get-why>|<get-why>(){}[0]
+
+        final fun component1(): com.isycat.ditto.github/GitHubFailure // com.isycat.ditto.github/GitActionResult.NotOnGitHub.component1|component1(){}[0]
+        final fun copy(com.isycat.ditto.github/GitHubFailure = ...): com.isycat.ditto.github/GitActionResult.NotOnGitHub // com.isycat.ditto.github/GitActionResult.NotOnGitHub.copy|copy(com.isycat.ditto.github.GitHubFailure){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitActionResult.NotOnGitHub.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitActionResult.NotOnGitHub.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitActionResult.NotOnGitHub.toString|toString(){}[0]
+    }
+
+    final class Ok : com.isycat.ditto.github/GitActionResult { // com.isycat.ditto.github/GitActionResult.Ok|null[0]
+        constructor <init>(kotlin/String? = ...) // com.isycat.ditto.github/GitActionResult.Ok.<init>|<init>(kotlin.String?){}[0]
+
+        final val message // com.isycat.ditto.github/GitActionResult.Ok.message|{}message[0]
+            final fun <get-message>(): kotlin/String? // com.isycat.ditto.github/GitActionResult.Ok.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/String? // com.isycat.ditto.github/GitActionResult.Ok.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): com.isycat.ditto.github/GitActionResult.Ok // com.isycat.ditto.github/GitActionResult.Ok.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitActionResult.Ok.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitActionResult.Ok.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitActionResult.Ok.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp|null[0]
+    final class CheckoutRemoteBranch : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.<init>|<init>(kotlin.String){}[0]
+
+        final val remoteBranch // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.remoteBranch|{}remoteBranch[0]
+            final fun <get-remoteBranch>(): kotlin/String // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.remoteBranch.<get-remoteBranch>|<get-remoteBranch>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitOp.CheckoutRemoteBranch // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.CheckoutRemoteBranch.toString|toString(){}[0]
+    }
+
+    final class Commit : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Commit|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitOp.Commit.<init>|<init>(kotlin.String){}[0]
+
+        final val message // com.isycat.ditto.github/GitOp.Commit.message|{}message[0]
+            final fun <get-message>(): kotlin/String // com.isycat.ditto.github/GitOp.Commit.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.Commit.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitOp.Commit // com.isycat.ditto.github/GitOp.Commit.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Commit.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Commit.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Commit.toString|toString(){}[0]
+    }
+
+    final class CreateBranch : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.CreateBranch|null[0]
+        constructor <init>(kotlin/String, kotlin/String? = ..., kotlin/Boolean = ...) // com.isycat.ditto.github/GitOp.CreateBranch.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Boolean){}[0]
+
+        final val checkout // com.isycat.ditto.github/GitOp.CreateBranch.checkout|{}checkout[0]
+            final fun <get-checkout>(): kotlin/Boolean // com.isycat.ditto.github/GitOp.CreateBranch.checkout.<get-checkout>|<get-checkout>(){}[0]
+        final val name // com.isycat.ditto.github/GitOp.CreateBranch.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitOp.CreateBranch.name.<get-name>|<get-name>(){}[0]
+        final val startPoint // com.isycat.ditto.github/GitOp.CreateBranch.startPoint|{}startPoint[0]
+            final fun <get-startPoint>(): kotlin/String? // com.isycat.ditto.github/GitOp.CreateBranch.startPoint.<get-startPoint>|<get-startPoint>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.CreateBranch.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // com.isycat.ditto.github/GitOp.CreateBranch.component2|component2(){}[0]
+        final fun component3(): kotlin/Boolean // com.isycat.ditto.github/GitOp.CreateBranch.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/Boolean = ...): com.isycat.ditto.github/GitOp.CreateBranch // com.isycat.ditto.github/GitOp.CreateBranch.copy|copy(kotlin.String;kotlin.String?;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.CreateBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.CreateBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.CreateBranch.toString|toString(){}[0]
+    }
+
+    final class CreateTag : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.CreateTag|null[0]
+        constructor <init>(kotlin/String, kotlin/String? = ...) // com.isycat.ditto.github/GitOp.CreateTag.<init>|<init>(kotlin.String;kotlin.String?){}[0]
+
+        final val name // com.isycat.ditto.github/GitOp.CreateTag.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitOp.CreateTag.name.<get-name>|<get-name>(){}[0]
+        final val target // com.isycat.ditto.github/GitOp.CreateTag.target|{}target[0]
+            final fun <get-target>(): kotlin/String? // com.isycat.ditto.github/GitOp.CreateTag.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.CreateTag.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // com.isycat.ditto.github/GitOp.CreateTag.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String? = ...): com.isycat.ditto.github/GitOp.CreateTag // com.isycat.ditto.github/GitOp.CreateTag.copy|copy(kotlin.String;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.CreateTag.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.CreateTag.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.CreateTag.toString|toString(){}[0]
+    }
+
+    final class DeleteBranch : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.DeleteBranch|null[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ...) // com.isycat.ditto.github/GitOp.DeleteBranch.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
+
+        final val force // com.isycat.ditto.github/GitOp.DeleteBranch.force|{}force[0]
+            final fun <get-force>(): kotlin/Boolean // com.isycat.ditto.github/GitOp.DeleteBranch.force.<get-force>|<get-force>(){}[0]
+        final val name // com.isycat.ditto.github/GitOp.DeleteBranch.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitOp.DeleteBranch.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.DeleteBranch.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // com.isycat.ditto.github/GitOp.DeleteBranch.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ...): com.isycat.ditto.github/GitOp.DeleteBranch // com.isycat.ditto.github/GitOp.DeleteBranch.copy|copy(kotlin.String;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.DeleteBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.DeleteBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.DeleteBranch.toString|toString(){}[0]
+    }
+
+    final class DeleteTag : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.DeleteTag|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitOp.DeleteTag.<init>|<init>(kotlin.String){}[0]
+
+        final val name // com.isycat.ditto.github/GitOp.DeleteTag.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitOp.DeleteTag.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.DeleteTag.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitOp.DeleteTag // com.isycat.ditto.github/GitOp.DeleteTag.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.DeleteTag.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.DeleteTag.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.DeleteTag.toString|toString(){}[0]
+    }
+
+    final class Discard : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Discard|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String>) // com.isycat.ditto.github/GitOp.Discard.<init>|<init>(kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>){}[0]
+
+        final val paths // com.isycat.ditto.github/GitOp.Discard.paths|{}paths[0]
+            final fun <get-paths>(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Discard.paths.<get-paths>|<get-paths>(){}[0]
+        final val untracked // com.isycat.ditto.github/GitOp.Discard.untracked|{}untracked[0]
+            final fun <get-untracked>(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Discard.untracked.<get-untracked>|<get-untracked>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Discard.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Discard.component2|component2(){}[0]
+        final fun copy(kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<kotlin/String> = ...): com.isycat.ditto.github/GitOp.Discard // com.isycat.ditto.github/GitOp.Discard.copy|copy(kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Discard.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Discard.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Discard.toString|toString(){}[0]
+    }
+
+    final class MergeBranch : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.MergeBranch|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitOp.MergeBranch.<init>|<init>(kotlin.String){}[0]
+
+        final val branch // com.isycat.ditto.github/GitOp.MergeBranch.branch|{}branch[0]
+            final fun <get-branch>(): kotlin/String // com.isycat.ditto.github/GitOp.MergeBranch.branch.<get-branch>|<get-branch>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.MergeBranch.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitOp.MergeBranch // com.isycat.ditto.github/GitOp.MergeBranch.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.MergeBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.MergeBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.MergeBranch.toString|toString(){}[0]
+    }
+
+    final class RenameBranch : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.RenameBranch|null[0]
+        constructor <init>(kotlin/String, kotlin/String) // com.isycat.ditto.github/GitOp.RenameBranch.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+        final val newName // com.isycat.ditto.github/GitOp.RenameBranch.newName|{}newName[0]
+            final fun <get-newName>(): kotlin/String // com.isycat.ditto.github/GitOp.RenameBranch.newName.<get-newName>|<get-newName>(){}[0]
+        final val oldName // com.isycat.ditto.github/GitOp.RenameBranch.oldName|{}oldName[0]
+            final fun <get-oldName>(): kotlin/String // com.isycat.ditto.github/GitOp.RenameBranch.oldName.<get-oldName>|<get-oldName>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.RenameBranch.component1|component1(){}[0]
+        final fun component2(): kotlin/String // com.isycat.ditto.github/GitOp.RenameBranch.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ...): com.isycat.ditto.github/GitOp.RenameBranch // com.isycat.ditto.github/GitOp.RenameBranch.copy|copy(kotlin.String;kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.RenameBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.RenameBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.RenameBranch.toString|toString(){}[0]
+    }
+
+    final class ResolveConflict : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.ResolveConflict|null[0]
+        constructor <init>(kotlin/String, com.isycat.ditto.github/ConflictResolution) // com.isycat.ditto.github/GitOp.ResolveConflict.<init>|<init>(kotlin.String;com.isycat.ditto.github.ConflictResolution){}[0]
+
+        final val path // com.isycat.ditto.github/GitOp.ResolveConflict.path|{}path[0]
+            final fun <get-path>(): kotlin/String // com.isycat.ditto.github/GitOp.ResolveConflict.path.<get-path>|<get-path>(){}[0]
+        final val resolution // com.isycat.ditto.github/GitOp.ResolveConflict.resolution|{}resolution[0]
+            final fun <get-resolution>(): com.isycat.ditto.github/ConflictResolution // com.isycat.ditto.github/GitOp.ResolveConflict.resolution.<get-resolution>|<get-resolution>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.ResolveConflict.component1|component1(){}[0]
+        final fun component2(): com.isycat.ditto.github/ConflictResolution // com.isycat.ditto.github/GitOp.ResolveConflict.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., com.isycat.ditto.github/ConflictResolution = ...): com.isycat.ditto.github/GitOp.ResolveConflict // com.isycat.ditto.github/GitOp.ResolveConflict.copy|copy(kotlin.String;com.isycat.ditto.github.ConflictResolution){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.ResolveConflict.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.ResolveConflict.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.ResolveConflict.toString|toString(){}[0]
+    }
+
+    final class RevertCommit : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.RevertCommit|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitOp.RevertCommit.<init>|<init>(kotlin.String){}[0]
+
+        final val hash // com.isycat.ditto.github/GitOp.RevertCommit.hash|{}hash[0]
+            final fun <get-hash>(): kotlin/String // com.isycat.ditto.github/GitOp.RevertCommit.hash.<get-hash>|<get-hash>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.RevertCommit.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitOp.RevertCommit // com.isycat.ditto.github/GitOp.RevertCommit.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.RevertCommit.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.RevertCommit.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.RevertCommit.toString|toString(){}[0]
+    }
+
+    final class SetRemote : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.SetRemote|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitOp.SetRemote.<init>|<init>(kotlin.String){}[0]
+
+        final val url // com.isycat.ditto.github/GitOp.SetRemote.url|{}url[0]
+            final fun <get-url>(): kotlin/String // com.isycat.ditto.github/GitOp.SetRemote.url.<get-url>|<get-url>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.SetRemote.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitOp.SetRemote // com.isycat.ditto.github/GitOp.SetRemote.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.SetRemote.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.SetRemote.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.SetRemote.toString|toString(){}[0]
+    }
+
+    final class Stage : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Stage|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/String>) // com.isycat.ditto.github/GitOp.Stage.<init>|<init>(kotlin.collections.List<kotlin.String>){}[0]
+
+        final val paths // com.isycat.ditto.github/GitOp.Stage.paths|{}paths[0]
+            final fun <get-paths>(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Stage.paths.<get-paths>|<get-paths>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Stage.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<kotlin/String> = ...): com.isycat.ditto.github/GitOp.Stage // com.isycat.ditto.github/GitOp.Stage.copy|copy(kotlin.collections.List<kotlin.String>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Stage.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Stage.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Stage.toString|toString(){}[0]
+    }
+
+    final class Stash : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Stash|null[0]
+        constructor <init>(kotlin/String? = ...) // com.isycat.ditto.github/GitOp.Stash.<init>|<init>(kotlin.String?){}[0]
+
+        final val message // com.isycat.ditto.github/GitOp.Stash.message|{}message[0]
+            final fun <get-message>(): kotlin/String? // com.isycat.ditto.github/GitOp.Stash.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/String? // com.isycat.ditto.github/GitOp.Stash.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): com.isycat.ditto.github/GitOp.Stash // com.isycat.ditto.github/GitOp.Stash.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Stash.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Stash.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Stash.toString|toString(){}[0]
+    }
+
+    final class SwitchBranch : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.SwitchBranch|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/GitOp.SwitchBranch.<init>|<init>(kotlin.String){}[0]
+
+        final val branch // com.isycat.ditto.github/GitOp.SwitchBranch.branch|{}branch[0]
+            final fun <get-branch>(): kotlin/String // com.isycat.ditto.github/GitOp.SwitchBranch.branch.<get-branch>|<get-branch>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/GitOp.SwitchBranch.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/GitOp.SwitchBranch // com.isycat.ditto.github/GitOp.SwitchBranch.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.SwitchBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.SwitchBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.SwitchBranch.toString|toString(){}[0]
+    }
+
+    final class Unstage : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Unstage|null[0]
+        constructor <init>(kotlin.collections/List<kotlin/String>) // com.isycat.ditto.github/GitOp.Unstage.<init>|<init>(kotlin.collections.List<kotlin.String>){}[0]
+
+        final val paths // com.isycat.ditto.github/GitOp.Unstage.paths|{}paths[0]
+            final fun <get-paths>(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Unstage.paths.<get-paths>|<get-paths>(){}[0]
+
+        final fun component1(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitOp.Unstage.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<kotlin/String> = ...): com.isycat.ditto.github/GitOp.Unstage // com.isycat.ditto.github/GitOp.Unstage.copy|copy(kotlin.collections.List<kotlin.String>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Unstage.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Unstage.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Unstage.toString|toString(){}[0]
+    }
+
+    final object AbortMerge : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.AbortMerge|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.AbortMerge.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.AbortMerge.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.AbortMerge.toString|toString(){}[0]
+    }
+
+    final object AbortRevert : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.AbortRevert|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.AbortRevert.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.AbortRevert.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.AbortRevert.toString|toString(){}[0]
+    }
+
+    final object Fetch : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Fetch|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Fetch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Fetch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Fetch.toString|toString(){}[0]
+    }
+
+    final object Pull : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Pull|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Pull.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Pull.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Pull.toString|toString(){}[0]
+    }
+
+    final object Push : com.isycat.ditto.github/GitOp { // com.isycat.ditto.github/GitOp.Push|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitOp.Push.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitOp.Push.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/GitOp.Push.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.isycat.ditto.github/RemoteInput { // com.isycat.ditto.github/RemoteInput|null[0]
+    final class Valid : com.isycat.ditto.github/RemoteInput { // com.isycat.ditto.github/RemoteInput.Valid|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github/RemoteInput.Valid.<init>|<init>(kotlin.String){}[0]
+
+        final val url // com.isycat.ditto.github/RemoteInput.Valid.url|{}url[0]
+            final fun <get-url>(): kotlin/String // com.isycat.ditto.github/RemoteInput.Valid.url.<get-url>|<get-url>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github/RemoteInput.Valid.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github/RemoteInput.Valid // com.isycat.ditto.github/RemoteInput.Valid.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/RemoteInput.Valid.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/RemoteInput.Valid.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/RemoteInput.Valid.toString|toString(){}[0]
+    }
+
+    final object Invalid : com.isycat.ditto.github/RemoteInput { // com.isycat.ditto.github/RemoteInput.Invalid|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/RemoteInput.Invalid.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/RemoteInput.Invalid.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/RemoteInput.Invalid.toString|toString(){}[0]
+    }
+
+    final object None : com.isycat.ditto.github/RemoteInput { // com.isycat.ditto.github/RemoteInput.None|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/RemoteInput.None.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github/RemoteInput.None.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github/RemoteInput.None.toString|toString(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/Answer { // com.isycat.ditto.github/Answer|null[0]
+    constructor <init>(kotlin/Int, kotlin/String) // com.isycat.ditto.github/Answer.<init>|<init>(kotlin.Int;kotlin.String){}[0]
+
+    final val body // com.isycat.ditto.github/Answer.body|{}body[0]
+        final fun <get-body>(): kotlin/String // com.isycat.ditto.github/Answer.body.<get-body>|<get-body>(){}[0]
+    final val status // com.isycat.ditto.github/Answer.status|{}status[0]
+        final fun <get-status>(): kotlin/Int // com.isycat.ditto.github/Answer.status.<get-status>|<get-status>(){}[0]
+}
+
+final class com.isycat.ditto.github/Changed { // com.isycat.ditto.github/Changed|null[0]
+    constructor <init>(kotlin/String, com.isycat.ditto.github/Changed.How, kotlin/String? = ...) // com.isycat.ditto.github/Changed.<init>|<init>(kotlin.String;com.isycat.ditto.github.Changed.How;kotlin.String?){}[0]
+
+    final val from // com.isycat.ditto.github/Changed.from|{}from[0]
+        final fun <get-from>(): kotlin/String? // com.isycat.ditto.github/Changed.from.<get-from>|<get-from>(){}[0]
+    final val how // com.isycat.ditto.github/Changed.how|{}how[0]
+        final fun <get-how>(): com.isycat.ditto.github/Changed.How // com.isycat.ditto.github/Changed.how.<get-how>|<get-how>(){}[0]
+    final val path // com.isycat.ditto.github/Changed.path|{}path[0]
+        final fun <get-path>(): kotlin/String // com.isycat.ditto.github/Changed.path.<get-path>|<get-path>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/Changed.component1|component1(){}[0]
+    final fun component2(): com.isycat.ditto.github/Changed.How // com.isycat.ditto.github/Changed.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.isycat.ditto.github/Changed.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., com.isycat.ditto.github/Changed.How = ..., kotlin/String? = ...): com.isycat.ditto.github/Changed // com.isycat.ditto.github/Changed.copy|copy(kotlin.String;com.isycat.ditto.github.Changed.How;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/Changed.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/Changed.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/Changed.toString|toString(){}[0]
+
+    final enum class How : kotlin/Enum<com.isycat.ditto.github/Changed.How> { // com.isycat.ditto.github/Changed.How|null[0]
+        enum entry ADDED // com.isycat.ditto.github/Changed.How.ADDED|null[0]
+        enum entry MODIFIED // com.isycat.ditto.github/Changed.How.MODIFIED|null[0]
+        enum entry REMOVED // com.isycat.ditto.github/Changed.How.REMOVED|null[0]
+        enum entry RENAMED // com.isycat.ditto.github/Changed.How.RENAMED|null[0]
+
+        final val entries // com.isycat.ditto.github/Changed.How.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.ditto.github/Changed.How> // com.isycat.ditto.github/Changed.How.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): com.isycat.ditto.github/Changed.How // com.isycat.ditto.github/Changed.How.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<com.isycat.ditto.github/Changed.How> // com.isycat.ditto.github/Changed.How.values|values#static(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/Commit { // com.isycat.ditto.github/Commit|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String, kotlin/String, kotlin/String) // com.isycat.ditto.github/Commit.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val author // com.isycat.ditto.github/Commit.author|{}author[0]
+        final fun <get-author>(): kotlin/String // com.isycat.ditto.github/Commit.author.<get-author>|<get-author>(){}[0]
+    final val date // com.isycat.ditto.github/Commit.date|{}date[0]
+        final fun <get-date>(): kotlin/String // com.isycat.ditto.github/Commit.date.<get-date>|<get-date>(){}[0]
+    final val message // com.isycat.ditto.github/Commit.message|{}message[0]
+        final fun <get-message>(): kotlin/String // com.isycat.ditto.github/Commit.message.<get-message>|<get-message>(){}[0]
+    final val parents // com.isycat.ditto.github/Commit.parents|{}parents[0]
+        final fun <get-parents>(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/Commit.parents.<get-parents>|<get-parents>(){}[0]
+    final val sha // com.isycat.ditto.github/Commit.sha|{}sha[0]
+        final fun <get-sha>(): kotlin/String // com.isycat.ditto.github/Commit.sha.<get-sha>|<get-sha>(){}[0]
+    final val tree // com.isycat.ditto.github/Commit.tree|{}tree[0]
+        final fun <get-tree>(): kotlin/String // com.isycat.ditto.github/Commit.tree.<get-tree>|<get-tree>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/Commit.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/Commit.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/Commit.component3|component3(){}[0]
+    final fun component4(): kotlin/String // com.isycat.ditto.github/Commit.component4|component4(){}[0]
+    final fun component5(): kotlin/String // com.isycat.ditto.github/Commit.component5|component5(){}[0]
+    final fun component6(): kotlin/String // com.isycat.ditto.github/Commit.component6|component6(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): com.isycat.ditto.github/Commit // com.isycat.ditto.github/Commit.copy|copy(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/Commit.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/Commit.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/Commit.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/Connection { // com.isycat.ditto.github/Connection|null[0]
+    constructor <init>(com.isycat.ditto.github/Http, kotlin/String, com.isycat.ditto.github/GitHubPages, com.isycat.ditto.github/SignedIn, com.isycat.ditto.github/Randomness = ..., kotlin/String = ...) // com.isycat.ditto.github/Connection.<init>|<init>(com.isycat.ditto.github.Http;kotlin.String;com.isycat.ditto.github.GitHubPages;com.isycat.ditto.github.SignedIn;com.isycat.ditto.github.Randomness;kotlin.String){}[0]
+
+    final fun cancel() // com.isycat.ditto.github/Connection.cancel|cancel(){}[0]
+    final fun token(kotlin/Long): kotlin/String? // com.isycat.ditto.github/Connection.token|token(kotlin.Long){}[0]
+    final suspend fun access(kotlin/Long, kotlin/String? = ...): kotlin/String // com.isycat.ditto.github/Connection.access|access(kotlin.Long;kotlin.String?){}[0]
+    final suspend fun choose() // com.isycat.ditto.github/Connection.choose|choose(){}[0]
+    final suspend fun connect(kotlin/Long) // com.isycat.ditto.github/Connection.connect|connect(kotlin.Long){}[0]
+    final suspend fun disconnect(kotlin/Long): kotlin/Boolean // com.isycat.ditto.github/Connection.disconnect|disconnect(kotlin.Long){}[0]
+    final suspend fun offered(): kotlin/Boolean // com.isycat.ditto.github/Connection.offered|offered(){}[0]
+    final suspend fun repositories(): kotlin.collections/List<com.isycat.ditto.github/Given> // com.isycat.ditto.github/Connection.repositories|repositories(){}[0]
+    final suspend fun signIn(kotlin/Long) // com.isycat.ditto.github/Connection.signIn|signIn(kotlin.Long){}[0]
+}
+
+final class com.isycat.ditto.github/Edit { // com.isycat.ditto.github/Edit|null[0]
+    constructor <init>(kotlin/String?) // com.isycat.ditto.github/Edit.<init>|<init>(kotlin.String?){}[0]
+
+    final val blob // com.isycat.ditto.github/Edit.blob|{}blob[0]
+        final fun <get-blob>(): kotlin/String? // com.isycat.ditto.github/Edit.blob.<get-blob>|<get-blob>(){}[0]
+
+    final fun component1(): kotlin/String? // com.isycat.ditto.github/Edit.component1|component1(){}[0]
+    final fun copy(kotlin/String? = ...): com.isycat.ditto.github/Edit // com.isycat.ditto.github/Edit.copy|copy(kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/Edit.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/Edit.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/Edit.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.isycat.ditto.github/Edit> { // com.isycat.ditto.github/Edit.$serializer|null[0]
+        final val descriptor // com.isycat.ditto.github/Edit.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.isycat.ditto.github/Edit.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.isycat.ditto.github/Edit.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.isycat.ditto.github/Edit // com.isycat.ditto.github/Edit.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.isycat.ditto.github/Edit) // com.isycat.ditto.github/Edit.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.isycat.ditto.github.Edit){}[0]
+    }
+
+    final object Companion { // com.isycat.ditto.github/Edit.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.isycat.ditto.github/Edit> // com.isycat.ditto.github/Edit.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/GitBranch { // com.isycat.ditto.github/GitBranch|null[0]
+    constructor <init>(kotlin/String, kotlin/Boolean, kotlin/Boolean, kotlin/String? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...) // com.isycat.ditto.github/GitBranch.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+    final val ahead // com.isycat.ditto.github/GitBranch.ahead|{}ahead[0]
+        final fun <get-ahead>(): kotlin/Int // com.isycat.ditto.github/GitBranch.ahead.<get-ahead>|<get-ahead>(){}[0]
+    final val behind // com.isycat.ditto.github/GitBranch.behind|{}behind[0]
+        final fun <get-behind>(): kotlin/Int // com.isycat.ditto.github/GitBranch.behind.<get-behind>|<get-behind>(){}[0]
+    final val isCurrent // com.isycat.ditto.github/GitBranch.isCurrent|{}isCurrent[0]
+        final fun <get-isCurrent>(): kotlin/Boolean // com.isycat.ditto.github/GitBranch.isCurrent.<get-isCurrent>|<get-isCurrent>(){}[0]
+    final val isRemote // com.isycat.ditto.github/GitBranch.isRemote|{}isRemote[0]
+        final fun <get-isRemote>(): kotlin/Boolean // com.isycat.ditto.github/GitBranch.isRemote.<get-isRemote>|<get-isRemote>(){}[0]
+    final val name // com.isycat.ditto.github/GitBranch.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitBranch.name.<get-name>|<get-name>(){}[0]
+    final val tipHash // com.isycat.ditto.github/GitBranch.tipHash|{}tipHash[0]
+        final fun <get-tipHash>(): kotlin/String // com.isycat.ditto.github/GitBranch.tipHash.<get-tipHash>|<get-tipHash>(){}[0]
+    final val upstream // com.isycat.ditto.github/GitBranch.upstream|{}upstream[0]
+        final fun <get-upstream>(): kotlin/String? // com.isycat.ditto.github/GitBranch.upstream.<get-upstream>|<get-upstream>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitBranch.component1|component1(){}[0]
+    final fun component2(): kotlin/Boolean // com.isycat.ditto.github/GitBranch.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // com.isycat.ditto.github/GitBranch.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.isycat.ditto.github/GitBranch.component4|component4(){}[0]
+    final fun component5(): kotlin/Int // com.isycat.ditto.github/GitBranch.component5|component5(){}[0]
+    final fun component6(): kotlin/Int // com.isycat.ditto.github/GitBranch.component6|component6(){}[0]
+    final fun component7(): kotlin/String // com.isycat.ditto.github/GitBranch.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ...): com.isycat.ditto.github/GitBranch // com.isycat.ditto.github/GitBranch.copy|copy(kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.Int;kotlin.Int;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitBranch.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitBranch.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitBranch.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/GitChange { // com.isycat.ditto.github/GitChange|null[0]
+    constructor <init>(kotlin/String, com.isycat.ditto.github/ChangeKind, kotlin/Boolean, kotlin/String? = ...) // com.isycat.ditto.github/GitChange.<init>|<init>(kotlin.String;com.isycat.ditto.github.ChangeKind;kotlin.Boolean;kotlin.String?){}[0]
+
+    final val kind // com.isycat.ditto.github/GitChange.kind|{}kind[0]
+        final fun <get-kind>(): com.isycat.ditto.github/ChangeKind // com.isycat.ditto.github/GitChange.kind.<get-kind>|<get-kind>(){}[0]
+    final val oldPath // com.isycat.ditto.github/GitChange.oldPath|{}oldPath[0]
+        final fun <get-oldPath>(): kotlin/String? // com.isycat.ditto.github/GitChange.oldPath.<get-oldPath>|<get-oldPath>(){}[0]
+    final val path // com.isycat.ditto.github/GitChange.path|{}path[0]
+        final fun <get-path>(): kotlin/String // com.isycat.ditto.github/GitChange.path.<get-path>|<get-path>(){}[0]
+    final val staged // com.isycat.ditto.github/GitChange.staged|{}staged[0]
+        final fun <get-staged>(): kotlin/Boolean // com.isycat.ditto.github/GitChange.staged.<get-staged>|<get-staged>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitChange.component1|component1(){}[0]
+    final fun component2(): com.isycat.ditto.github/ChangeKind // com.isycat.ditto.github/GitChange.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // com.isycat.ditto.github/GitChange.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.isycat.ditto.github/GitChange.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., com.isycat.ditto.github/ChangeKind = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.isycat.ditto.github/GitChange // com.isycat.ditto.github/GitChange.copy|copy(kotlin.String;com.isycat.ditto.github.ChangeKind;kotlin.Boolean;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitChange.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitChange.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitChange.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/GitCommit { // com.isycat.ditto.github/GitCommit|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/List<kotlin/String>, kotlin/String, kotlin/String, kotlin/String, kotlin.collections/List<com.isycat.ditto.github/GitRef> = ...) // com.isycat.ditto.github/GitCommit.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.String;kotlin.String;kotlin.collections.List<com.isycat.ditto.github.GitRef>){}[0]
+
+    final val author // com.isycat.ditto.github/GitCommit.author|{}author[0]
+        final fun <get-author>(): kotlin/String // com.isycat.ditto.github/GitCommit.author.<get-author>|<get-author>(){}[0]
+    final val dateIso // com.isycat.ditto.github/GitCommit.dateIso|{}dateIso[0]
+        final fun <get-dateIso>(): kotlin/String // com.isycat.ditto.github/GitCommit.dateIso.<get-dateIso>|<get-dateIso>(){}[0]
+    final val hash // com.isycat.ditto.github/GitCommit.hash|{}hash[0]
+        final fun <get-hash>(): kotlin/String // com.isycat.ditto.github/GitCommit.hash.<get-hash>|<get-hash>(){}[0]
+    final val parents // com.isycat.ditto.github/GitCommit.parents|{}parents[0]
+        final fun <get-parents>(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitCommit.parents.<get-parents>|<get-parents>(){}[0]
+    final val refs // com.isycat.ditto.github/GitCommit.refs|{}refs[0]
+        final fun <get-refs>(): kotlin.collections/List<com.isycat.ditto.github/GitRef> // com.isycat.ditto.github/GitCommit.refs.<get-refs>|<get-refs>(){}[0]
+    final val shortHash // com.isycat.ditto.github/GitCommit.shortHash|{}shortHash[0]
+        final fun <get-shortHash>(): kotlin/String // com.isycat.ditto.github/GitCommit.shortHash.<get-shortHash>|<get-shortHash>(){}[0]
+    final val subject // com.isycat.ditto.github/GitCommit.subject|{}subject[0]
+        final fun <get-subject>(): kotlin/String // com.isycat.ditto.github/GitCommit.subject.<get-subject>|<get-subject>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitCommit.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/GitCommit.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github/GitCommit.component3|component3(){}[0]
+    final fun component4(): kotlin/String // com.isycat.ditto.github/GitCommit.component4|component4(){}[0]
+    final fun component5(): kotlin/String // com.isycat.ditto.github/GitCommit.component5|component5(){}[0]
+    final fun component6(): kotlin/String // com.isycat.ditto.github/GitCommit.component6|component6(){}[0]
+    final fun component7(): kotlin.collections/List<com.isycat.ditto.github/GitRef> // com.isycat.ditto.github/GitCommit.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin.collections/List<com.isycat.ditto.github/GitRef> = ...): com.isycat.ditto.github/GitCommit // com.isycat.ditto.github/GitCommit.copy|copy(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.String;kotlin.String;kotlin.collections.List<com.isycat.ditto.github.GitRef>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitCommit.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitCommit.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitCommit.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/GitCommitFile { // com.isycat.ditto.github/GitCommitFile|null[0]
+    constructor <init>(kotlin/String, com.isycat.ditto.github/ChangeKind, kotlin/String? = ...) // com.isycat.ditto.github/GitCommitFile.<init>|<init>(kotlin.String;com.isycat.ditto.github.ChangeKind;kotlin.String?){}[0]
+
+    final val kind // com.isycat.ditto.github/GitCommitFile.kind|{}kind[0]
+        final fun <get-kind>(): com.isycat.ditto.github/ChangeKind // com.isycat.ditto.github/GitCommitFile.kind.<get-kind>|<get-kind>(){}[0]
+    final val oldPath // com.isycat.ditto.github/GitCommitFile.oldPath|{}oldPath[0]
+        final fun <get-oldPath>(): kotlin/String? // com.isycat.ditto.github/GitCommitFile.oldPath.<get-oldPath>|<get-oldPath>(){}[0]
+    final val path // com.isycat.ditto.github/GitCommitFile.path|{}path[0]
+        final fun <get-path>(): kotlin/String // com.isycat.ditto.github/GitCommitFile.path.<get-path>|<get-path>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitCommitFile.component1|component1(){}[0]
+    final fun component2(): com.isycat.ditto.github/ChangeKind // com.isycat.ditto.github/GitCommitFile.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.isycat.ditto.github/GitCommitFile.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., com.isycat.ditto.github/ChangeKind = ..., kotlin/String? = ...): com.isycat.ditto.github/GitCommitFile // com.isycat.ditto.github/GitCommitFile.copy|copy(kotlin.String;com.isycat.ditto.github.ChangeKind;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitCommitFile.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitCommitFile.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitCommitFile.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/GitHub { // com.isycat.ditto.github/GitHub|null[0]
+    constructor <init>(com.isycat.ditto.github/Http, com.isycat.ditto.github/Connection, kotlin/Function1<kotlin/String, com.isycat.ditto.github/KeptCopy>) // com.isycat.ditto.github/GitHub.<init>|<init>(com.isycat.ditto.github.Http;com.isycat.ditto.github.Connection;kotlin.Function1<kotlin.String,com.isycat.ditto.github.KeptCopy>){}[0]
+
+    final val connection // com.isycat.ditto.github/GitHub.connection|{}connection[0]
+        final fun <get-connection>(): com.isycat.ditto.github/Connection // com.isycat.ditto.github/GitHub.connection.<get-connection>|<get-connection>(){}[0]
+
+    final suspend fun connect(com.isycat.ditto.github/Given): com.isycat.ditto.github/Repository // com.isycat.ditto.github/GitHub.connect|connect(com.isycat.ditto.github.Given){}[0]
+    final suspend fun disconnect(kotlin/String): kotlin/Boolean // com.isycat.ditto.github/GitHub.disconnect|disconnect(kotlin.String){}[0]
+    final suspend fun repository(kotlin/String): com.isycat.ditto.github/Repository? // com.isycat.ditto.github/GitHub.repository|repository(kotlin.String){}[0]
+}
+
+final class com.isycat.ditto.github/GitHubApi { // com.isycat.ditto.github/GitHubApi|null[0]
+    constructor <init>(com.isycat.ditto.github/Http, kotlin/String, kotlin/String = ..., kotlin.coroutines/SuspendFunction1<kotlin/String?, kotlin/String>) // com.isycat.ditto.github/GitHubApi.<init>|<init>(com.isycat.ditto.github.Http;kotlin.String;kotlin.String;kotlin.coroutines.SuspendFunction1<kotlin.String?,kotlin.String>){}[0]
+
+    final val name // com.isycat.ditto.github/GitHubApi.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitHubApi.name.<get-name>|<get-name>(){}[0]
+
+    final suspend fun changed(kotlin/String): kotlin.collections/List<com.isycat.ditto.github/Changed> // com.isycat.ditto.github/GitHubApi.changed|changed(kotlin.String){}[0]
+    final suspend fun commit(kotlin/String): com.isycat.ditto.github/Commit // com.isycat.ditto.github/GitHubApi.commit|commit(kotlin.String){}[0]
+    final suspend fun commit(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/ByteArray?>, kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ...): com.isycat.ditto.github/Commit // com.isycat.ditto.github/GitHubApi.commit|commit(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.ByteArray?>;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final suspend fun commits(kotlin/String, kotlin/Int, kotlin/Int): kotlin.collections/List<com.isycat.ditto.github/Commit> // com.isycat.ditto.github/GitHubApi.commits|commits(kotlin.String;kotlin.Int;kotlin.Int){}[0]
+    final suspend fun content(kotlin/String): kotlin/ByteArray // com.isycat.ditto.github/GitHubApi.content|content(kotlin.String){}[0]
+    final suspend fun files(kotlin/String): kotlin.collections/Map<kotlin/String, kotlin/String> // com.isycat.ditto.github/GitHubApi.files|files(kotlin.String){}[0]
+    final suspend fun head(kotlin/String): kotlin/String? // com.isycat.ditto.github/GitHubApi.head|head(kotlin.String){}[0]
+    final suspend fun move(kotlin/String, kotlin/String) // com.isycat.ditto.github/GitHubApi.move|move(kotlin.String;kotlin.String){}[0]
+    final suspend fun start(kotlin/String, kotlin/String, kotlin/ByteArray, kotlin/String): com.isycat.ditto.github/Commit // com.isycat.ditto.github/GitHubApi.start|start(kotlin.String;kotlin.String;kotlin.ByteArray;kotlin.String){}[0]
+}
+
+final class com.isycat.ditto.github/GitHubBackend : com.isycat.ditto.github/GitBackend { // com.isycat.ditto.github/GitHubBackend|null[0]
+    constructor <init>(com.isycat.ditto.github/GitHub) // com.isycat.ditto.github/GitHubBackend.<init>|<init>(com.isycat.ditto.github.GitHub){}[0]
+
+    final fun watchRepo(kotlin/String): kotlinx.coroutines.flow/Flow<kotlin/Unit> // com.isycat.ditto.github/GitHubBackend.watchRepo|watchRepo(kotlin.String){}[0]
+    final suspend fun commitFiles(kotlin/String, kotlin/String): kotlin.collections/List<com.isycat.ditto.github/GitCommitFile> // com.isycat.ditto.github/GitHubBackend.commitFiles|commitFiles(kotlin.String;kotlin.String){}[0]
+    final suspend fun findRepoRoot(kotlin/String): kotlin/String? // com.isycat.ditto.github/GitHubBackend.findRepoRoot|findRepoRoot(kotlin.String){}[0]
+    final suspend fun readFile(kotlin/String, kotlin/String, kotlin/String?): kotlin/String? // com.isycat.ditto.github/GitHubBackend.readFile|readFile(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    final suspend fun run(kotlin/String, com.isycat.ditto.github/GitOp): com.isycat.ditto.github/GitActionResult // com.isycat.ditto.github/GitHubBackend.run|run(kotlin.String;com.isycat.ditto.github.GitOp){}[0]
+    final suspend fun snapshot(kotlin/String, kotlin/String, kotlin/Int): com.isycat.ditto.github/GitRepoSnapshot // com.isycat.ditto.github/GitHubBackend.snapshot|snapshot(kotlin.String;kotlin.String;kotlin.Int){}[0]
+}
+
+final class com.isycat.ditto.github/GitHubPlace { // com.isycat.ditto.github/GitHubPlace|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // com.isycat.ditto.github/GitHubPlace.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val directory // com.isycat.ditto.github/GitHubPlace.directory|{}directory[0]
+        final fun <get-directory>(): kotlin/String // com.isycat.ditto.github/GitHubPlace.directory.<get-directory>|<get-directory>(){}[0]
+    final val name // com.isycat.ditto.github/GitHubPlace.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitHubPlace.name.<get-name>|<get-name>(){}[0]
+    final val path // com.isycat.ditto.github/GitHubPlace.path|{}path[0]
+        final fun <get-path>(): kotlin/String // com.isycat.ditto.github/GitHubPlace.path.<get-path>|<get-path>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitHubPlace.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/GitHubPlace.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): com.isycat.ditto.github/GitHubPlace // com.isycat.ditto.github/GitHubPlace.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitHubPlace.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitHubPlace.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitHubPlace.toString|toString(){}[0]
+
+    final object Companion { // com.isycat.ditto.github/GitHubPlace.Companion|null[0]
+        final fun of(kotlin/String): com.isycat.ditto.github/GitHubPlace? // com.isycat.ditto.github/GitHubPlace.Companion.of|of(kotlin.String){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/GitRef { // com.isycat.ditto.github/GitRef|null[0]
+    constructor <init>(kotlin/String, com.isycat.ditto.github/GitRefKind) // com.isycat.ditto.github/GitRef.<init>|<init>(kotlin.String;com.isycat.ditto.github.GitRefKind){}[0]
+
+    final val kind // com.isycat.ditto.github/GitRef.kind|{}kind[0]
+        final fun <get-kind>(): com.isycat.ditto.github/GitRefKind // com.isycat.ditto.github/GitRef.kind.<get-kind>|<get-kind>(){}[0]
+    final val name // com.isycat.ditto.github/GitRef.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitRef.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitRef.component1|component1(){}[0]
+    final fun component2(): com.isycat.ditto.github/GitRefKind // com.isycat.ditto.github/GitRef.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., com.isycat.ditto.github/GitRefKind = ...): com.isycat.ditto.github/GitRef // com.isycat.ditto.github/GitRef.copy|copy(kotlin.String;com.isycat.ditto.github.GitRefKind){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitRef.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitRef.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitRef.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/GitRepoSnapshot { // com.isycat.ditto.github/GitRepoSnapshot|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/String?, kotlin/Int, kotlin/Int, kotlin/Boolean, kotlin.collections/List<com.isycat.ditto.github/GitChange>, kotlin.collections/List<com.isycat.ditto.github/GitBranch>, kotlin.collections/List<com.isycat.ditto.github/GitTag>, kotlin.collections/List<com.isycat.ditto.github/GitCommit>, kotlin/Boolean, kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ...) // com.isycat.ditto.github/GitRepoSnapshot.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.collections.List<com.isycat.ditto.github.GitChange>;kotlin.collections.List<com.isycat.ditto.github.GitBranch>;kotlin.collections.List<com.isycat.ditto.github.GitTag>;kotlin.collections.List<com.isycat.ditto.github.GitCommit>;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?){}[0]
+
+    final val ahead // com.isycat.ditto.github/GitRepoSnapshot.ahead|{}ahead[0]
+        final fun <get-ahead>(): kotlin/Int // com.isycat.ditto.github/GitRepoSnapshot.ahead.<get-ahead>|<get-ahead>(){}[0]
+    final val behind // com.isycat.ditto.github/GitRepoSnapshot.behind|{}behind[0]
+        final fun <get-behind>(): kotlin/Int // com.isycat.ditto.github/GitRepoSnapshot.behind.<get-behind>|<get-behind>(){}[0]
+    final val branch // com.isycat.ditto.github/GitRepoSnapshot.branch|{}branch[0]
+        final fun <get-branch>(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.branch.<get-branch>|<get-branch>(){}[0]
+    final val branches // com.isycat.ditto.github/GitRepoSnapshot.branches|{}branches[0]
+        final fun <get-branches>(): kotlin.collections/List<com.isycat.ditto.github/GitBranch> // com.isycat.ditto.github/GitRepoSnapshot.branches.<get-branches>|<get-branches>(){}[0]
+    final val branchesRead // com.isycat.ditto.github/GitRepoSnapshot.branchesRead|{}branchesRead[0]
+        final fun <get-branchesRead>(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.branchesRead.<get-branchesRead>|<get-branchesRead>(){}[0]
+    final val changes // com.isycat.ditto.github/GitRepoSnapshot.changes|{}changes[0]
+        final fun <get-changes>(): kotlin.collections/List<com.isycat.ditto.github/GitChange> // com.isycat.ditto.github/GitRepoSnapshot.changes.<get-changes>|<get-changes>(){}[0]
+    final val commits // com.isycat.ditto.github/GitRepoSnapshot.commits|{}commits[0]
+        final fun <get-commits>(): kotlin.collections/List<com.isycat.ditto.github/GitCommit> // com.isycat.ditto.github/GitRepoSnapshot.commits.<get-commits>|<get-commits>(){}[0]
+    final val detachedHash // com.isycat.ditto.github/GitRepoSnapshot.detachedHash|{}detachedHash[0]
+        final fun <get-detachedHash>(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.detachedHash.<get-detachedHash>|<get-detachedHash>(){}[0]
+    final val hasMoreCommits // com.isycat.ditto.github/GitRepoSnapshot.hasMoreCommits|{}hasMoreCommits[0]
+        final fun <get-hasMoreCommits>(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.hasMoreCommits.<get-hasMoreCommits>|<get-hasMoreCommits>(){}[0]
+    final val historyRead // com.isycat.ditto.github/GitRepoSnapshot.historyRead|{}historyRead[0]
+        final fun <get-historyRead>(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.historyRead.<get-historyRead>|<get-historyRead>(){}[0]
+    final val mainBranch // com.isycat.ditto.github/GitRepoSnapshot.mainBranch|{}mainBranch[0]
+        final fun <get-mainBranch>(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.mainBranch.<get-mainBranch>|<get-mainBranch>(){}[0]
+    final val merging // com.isycat.ditto.github/GitRepoSnapshot.merging|{}merging[0]
+        final fun <get-merging>(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.merging.<get-merging>|<get-merging>(){}[0]
+    final val onGitHub // com.isycat.ditto.github/GitRepoSnapshot.onGitHub|{}onGitHub[0]
+        final fun <get-onGitHub>(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.onGitHub.<get-onGitHub>|<get-onGitHub>(){}[0]
+    final val projectSubdir // com.isycat.ditto.github/GitRepoSnapshot.projectSubdir|{}projectSubdir[0]
+        final fun <get-projectSubdir>(): kotlin/String // com.isycat.ditto.github/GitRepoSnapshot.projectSubdir.<get-projectSubdir>|<get-projectSubdir>(){}[0]
+    final val remoteUrl // com.isycat.ditto.github/GitRepoSnapshot.remoteUrl|{}remoteUrl[0]
+        final fun <get-remoteUrl>(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.remoteUrl.<get-remoteUrl>|<get-remoteUrl>(){}[0]
+    final val repoRoot // com.isycat.ditto.github/GitRepoSnapshot.repoRoot|{}repoRoot[0]
+        final fun <get-repoRoot>(): kotlin/String // com.isycat.ditto.github/GitRepoSnapshot.repoRoot.<get-repoRoot>|<get-repoRoot>(){}[0]
+    final val reverting // com.isycat.ditto.github/GitRepoSnapshot.reverting|{}reverting[0]
+        final fun <get-reverting>(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.reverting.<get-reverting>|<get-reverting>(){}[0]
+    final val tags // com.isycat.ditto.github/GitRepoSnapshot.tags|{}tags[0]
+        final fun <get-tags>(): kotlin.collections/List<com.isycat.ditto.github/GitTag> // com.isycat.ditto.github/GitRepoSnapshot.tags.<get-tags>|<get-tags>(){}[0]
+    final val unfinished // com.isycat.ditto.github/GitRepoSnapshot.unfinished|{}unfinished[0]
+        final fun <get-unfinished>(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.unfinished.<get-unfinished>|<get-unfinished>(){}[0]
+    final val upstream // com.isycat.ditto.github/GitRepoSnapshot.upstream|{}upstream[0]
+        final fun <get-upstream>(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.upstream.<get-upstream>|<get-upstream>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitRepoSnapshot.component1|component1(){}[0]
+    final fun component10(): kotlin.collections/List<com.isycat.ditto.github/GitChange> // com.isycat.ditto.github/GitRepoSnapshot.component10|component10(){}[0]
+    final fun component11(): kotlin.collections/List<com.isycat.ditto.github/GitBranch> // com.isycat.ditto.github/GitRepoSnapshot.component11|component11(){}[0]
+    final fun component12(): kotlin.collections/List<com.isycat.ditto.github/GitTag> // com.isycat.ditto.github/GitRepoSnapshot.component12|component12(){}[0]
+    final fun component13(): kotlin.collections/List<com.isycat.ditto.github/GitCommit> // com.isycat.ditto.github/GitRepoSnapshot.component13|component13(){}[0]
+    final fun component14(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.component14|component14(){}[0]
+    final fun component15(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.component15|component15(){}[0]
+    final fun component16(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.component16|component16(){}[0]
+    final fun component17(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.component17|component17(){}[0]
+    final fun component18(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.component18|component18(){}[0]
+    final fun component19(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.component19|component19(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/GitRepoSnapshot.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // com.isycat.ditto.github/GitRepoSnapshot.component6|component6(){}[0]
+    final fun component7(): kotlin/Int // com.isycat.ditto.github/GitRepoSnapshot.component7|component7(){}[0]
+    final fun component8(): kotlin/Int // com.isycat.ditto.github/GitRepoSnapshot.component8|component8(){}[0]
+    final fun component9(): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin.collections/List<com.isycat.ditto.github/GitChange> = ..., kotlin.collections/List<com.isycat.ditto.github/GitBranch> = ..., kotlin.collections/List<com.isycat.ditto.github/GitTag> = ..., kotlin.collections/List<com.isycat.ditto.github/GitCommit> = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.isycat.ditto.github/GitRepoSnapshot // com.isycat.ditto.github/GitRepoSnapshot.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.Int;kotlin.Int;kotlin.Boolean;kotlin.collections.List<com.isycat.ditto.github.GitChange>;kotlin.collections.List<com.isycat.ditto.github.GitBranch>;kotlin.collections.List<com.isycat.ditto.github.GitTag>;kotlin.collections.List<com.isycat.ditto.github.GitCommit>;kotlin.Boolean;kotlin.String?;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitRepoSnapshot.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitRepoSnapshot.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitRepoSnapshot.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/GitTag { // com.isycat.ditto.github/GitTag|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String = ...) // com.isycat.ditto.github/GitTag.<init>|<init>(kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val dateIso // com.isycat.ditto.github/GitTag.dateIso|{}dateIso[0]
+        final fun <get-dateIso>(): kotlin/String // com.isycat.ditto.github/GitTag.dateIso.<get-dateIso>|<get-dateIso>(){}[0]
+    final val hash // com.isycat.ditto.github/GitTag.hash|{}hash[0]
+        final fun <get-hash>(): kotlin/String // com.isycat.ditto.github/GitTag.hash.<get-hash>|<get-hash>(){}[0]
+    final val name // com.isycat.ditto.github/GitTag.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/GitTag.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/GitTag.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/GitTag.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.isycat.ditto.github/GitTag.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): com.isycat.ditto.github/GitTag // com.isycat.ditto.github/GitTag.copy|copy(kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/GitTag.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/GitTag.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/GitTag.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/GitWhereItIs : com.isycat.ditto.github/GitBackend { // com.isycat.ditto.github/GitWhereItIs|null[0]
+    constructor <init>(com.isycat.ditto.github/GitBackend?, com.isycat.ditto.github/GitBackend) // com.isycat.ditto.github/GitWhereItIs.<init>|<init>(com.isycat.ditto.github.GitBackend?;com.isycat.ditto.github.GitBackend){}[0]
+
+    final fun watchRepo(kotlin/String): kotlinx.coroutines.flow/Flow<kotlin/Unit> // com.isycat.ditto.github/GitWhereItIs.watchRepo|watchRepo(kotlin.String){}[0]
+    final suspend fun commitFiles(kotlin/String, kotlin/String): kotlin.collections/List<com.isycat.ditto.github/GitCommitFile> // com.isycat.ditto.github/GitWhereItIs.commitFiles|commitFiles(kotlin.String;kotlin.String){}[0]
+    final suspend fun findRepoRoot(kotlin/String): kotlin/String? // com.isycat.ditto.github/GitWhereItIs.findRepoRoot|findRepoRoot(kotlin.String){}[0]
+    final suspend fun readFile(kotlin/String, kotlin/String, kotlin/String?): kotlin/String? // com.isycat.ditto.github/GitWhereItIs.readFile|readFile(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    final suspend fun run(kotlin/String, com.isycat.ditto.github/GitOp): com.isycat.ditto.github/GitActionResult // com.isycat.ditto.github/GitWhereItIs.run|run(kotlin.String;com.isycat.ditto.github.GitOp){}[0]
+    final suspend fun snapshot(kotlin/String, kotlin/String, kotlin/Int): com.isycat.ditto.github/GitRepoSnapshot // com.isycat.ditto.github/GitWhereItIs.snapshot|snapshot(kotlin.String;kotlin.String;kotlin.Int){}[0]
+}
+
+final class com.isycat.ditto.github/Given { // com.isycat.ditto.github/Given|null[0]
+    constructor <init>(kotlin/Long, kotlin/String, kotlin/String = ..., kotlin/Boolean = ...) // com.isycat.ditto.github/Given.<init>|<init>(kotlin.Long;kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+
+    final val branch // com.isycat.ditto.github/Given.branch|{}branch[0]
+        final fun <get-branch>(): kotlin/String // com.isycat.ditto.github/Given.branch.<get-branch>|<get-branch>(){}[0]
+    final val id // com.isycat.ditto.github/Given.id|{}id[0]
+        final fun <get-id>(): kotlin/Long // com.isycat.ditto.github/Given.id.<get-id>|<get-id>(){}[0]
+    final val name // com.isycat.ditto.github/Given.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/Given.name.<get-name>|<get-name>(){}[0]
+    final val private // com.isycat.ditto.github/Given.private|{}private[0]
+        final fun <get-private>(): kotlin/Boolean // com.isycat.ditto.github/Given.private.<get-private>|<get-private>(){}[0]
+
+    final fun component1(): kotlin/Long // com.isycat.ditto.github/Given.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/Given.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.isycat.ditto.github/Given.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // com.isycat.ditto.github/Given.component4|component4(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...): com.isycat.ditto.github/Given // com.isycat.ditto.github/Given.copy|copy(kotlin.Long;kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/Given.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/Given.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/Given.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.isycat.ditto.github/Given> { // com.isycat.ditto.github/Given.$serializer|null[0]
+        final val descriptor // com.isycat.ditto.github/Given.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.isycat.ditto.github/Given.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.isycat.ditto.github/Given.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.isycat.ditto.github/Given // com.isycat.ditto.github/Given.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.isycat.ditto.github/Given) // com.isycat.ditto.github/Given.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.isycat.ditto.github.Given){}[0]
+    }
+
+    final object Companion { // com.isycat.ditto.github/Given.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.isycat.ditto.github/Given> // com.isycat.ditto.github/Given.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/Link { // com.isycat.ditto.github/Link|null[0]
+    constructor <init>(kotlin/Long, kotlin/String, kotlin/String) // com.isycat.ditto.github/Link.<init>|<init>(kotlin.Long;kotlin.String;kotlin.String){}[0]
+
+    final val branch // com.isycat.ditto.github/Link.branch|{}branch[0]
+        final fun <get-branch>(): kotlin/String // com.isycat.ditto.github/Link.branch.<get-branch>|<get-branch>(){}[0]
+    final val name // com.isycat.ditto.github/Link.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/Link.name.<get-name>|<get-name>(){}[0]
+    final val number // com.isycat.ditto.github/Link.number|{}number[0]
+        final fun <get-number>(): kotlin/Long // com.isycat.ditto.github/Link.number.<get-number>|<get-number>(){}[0]
+
+    final fun component1(): kotlin/Long // com.isycat.ditto.github/Link.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/Link.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.isycat.ditto.github/Link.component3|component3(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/String = ..., kotlin/String = ...): com.isycat.ditto.github/Link // com.isycat.ditto.github/Link.copy|copy(kotlin.Long;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/Link.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/Link.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/Link.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.isycat.ditto.github/Link> { // com.isycat.ditto.github/Link.$serializer|null[0]
+        final val descriptor // com.isycat.ditto.github/Link.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.isycat.ditto.github/Link.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.isycat.ditto.github/Link.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.isycat.ditto.github/Link // com.isycat.ditto.github/Link.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.isycat.ditto.github/Link) // com.isycat.ditto.github/Link.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.isycat.ditto.github.Link){}[0]
+    }
+
+    final object Companion { // com.isycat.ditto.github/Link.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.isycat.ditto.github/Link> // com.isycat.ditto.github/Link.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/Merging { // com.isycat.ditto.github/Merging|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin.collections/Set<kotlin/String> = ...) // com.isycat.ditto.github/Merging.<init>|<init>(kotlin.String;kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
+
+    final val branch // com.isycat.ditto.github/Merging.branch|{}branch[0]
+        final fun <get-branch>(): kotlin/String // com.isycat.ditto.github/Merging.branch.<get-branch>|<get-branch>(){}[0]
+    final val commit // com.isycat.ditto.github/Merging.commit|{}commit[0]
+        final fun <get-commit>(): kotlin/String // com.isycat.ditto.github/Merging.commit.<get-commit>|<get-commit>(){}[0]
+    final val there // com.isycat.ditto.github/Merging.there|{}there[0]
+        final fun <get-there>(): kotlin.collections/Set<kotlin/String> // com.isycat.ditto.github/Merging.there.<get-there>|<get-there>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/Merging.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/Merging.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Set<kotlin/String> // com.isycat.ditto.github/Merging.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin.collections/Set<kotlin/String> = ...): com.isycat.ditto.github/Merging // com.isycat.ditto.github/Merging.copy|copy(kotlin.String;kotlin.String;kotlin.collections.Set<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/Merging.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/Merging.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/Merging.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.isycat.ditto.github/Merging> { // com.isycat.ditto.github/Merging.$serializer|null[0]
+        final val descriptor // com.isycat.ditto.github/Merging.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.isycat.ditto.github/Merging.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.isycat.ditto.github/Merging.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.isycat.ditto.github/Merging // com.isycat.ditto.github/Merging.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.isycat.ditto.github/Merging) // com.isycat.ditto.github/Merging.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.isycat.ditto.github.Merging){}[0]
+    }
+
+    final object Companion { // com.isycat.ditto.github/Merging.Companion|null[0]
+        final val $childSerializers // com.isycat.ditto.github/Merging.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<com.isycat.ditto.github/Merging> // com.isycat.ditto.github/Merging.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/Named { // com.isycat.ditto.github/Named|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // com.isycat.ditto.github/Named.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val name // com.isycat.ditto.github/Named.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github/Named.name.<get-name>|<get-name>(){}[0]
+    final val sha // com.isycat.ditto.github/Named.sha|{}sha[0]
+        final fun <get-sha>(): kotlin/String // com.isycat.ditto.github/Named.sha.<get-sha>|<get-sha>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github/Named.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github/Named.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ...): com.isycat.ditto.github/Named // com.isycat.ditto.github/Named.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/Named.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/Named.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/Named.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/ProjectGitSetup { // com.isycat.ditto.github/ProjectGitSetup|null[0]
+    constructor <init>(kotlin/String? = ...) // com.isycat.ditto.github/ProjectGitSetup.<init>|<init>(kotlin.String?){}[0]
+
+    final val remoteUrl // com.isycat.ditto.github/ProjectGitSetup.remoteUrl|{}remoteUrl[0]
+        final fun <get-remoteUrl>(): kotlin/String? // com.isycat.ditto.github/ProjectGitSetup.remoteUrl.<get-remoteUrl>|<get-remoteUrl>(){}[0]
+
+    final fun component1(): kotlin/String? // com.isycat.ditto.github/ProjectGitSetup.component1|component1(){}[0]
+    final fun copy(kotlin/String? = ...): com.isycat.ditto.github/ProjectGitSetup // com.isycat.ditto.github/ProjectGitSetup.copy|copy(kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/ProjectGitSetup.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/ProjectGitSetup.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/ProjectGitSetup.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github/Repository { // com.isycat.ditto.github/Repository|null[0]
+    constructor <init>(com.isycat.ditto.github/Link, com.isycat.ditto.github/GitHubApi, com.isycat.ditto.github/KeptCopy) // com.isycat.ditto.github/Repository.<init>|<init>(com.isycat.ditto.github.Link;com.isycat.ditto.github.GitHubApi;com.isycat.ditto.github.KeptCopy){}[0]
+
+    final var copy // com.isycat.ditto.github/Repository.copy|{}copy[0]
+        final fun <get-copy>(): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/Repository.copy.<get-copy>|<get-copy>(){}[0]
+
+    final suspend fun change(kotlin.coroutines/SuspendFunction1<com.isycat.ditto.github/WorkingCopy, com.isycat.ditto.github/WorkingCopy>) // com.isycat.ditto.github/Repository.change|change(kotlin.coroutines.SuspendFunction1<com.isycat.ditto.github.WorkingCopy,com.isycat.ditto.github.WorkingCopy>){}[0]
+    final suspend fun commit(kotlin/String) // com.isycat.ditto.github/Repository.commit|commit(kotlin.String){}[0]
+    final suspend fun content(kotlin/String): kotlin/ByteArray? // com.isycat.ditto.github/Repository.content|content(kotlin.String){}[0]
+    final suspend fun forget() // com.isycat.ditto.github/Repository.forget|forget(){}[0]
+    final suspend fun history(kotlin/Int): kotlin/Pair<kotlin.collections/List<com.isycat.ditto.github/Commit>, kotlin/Boolean> // com.isycat.ditto.github/Repository.history|history(kotlin.Int){}[0]
+    final suspend fun open() // com.isycat.ditto.github/Repository.open|open(){}[0]
+    final suspend fun update() // com.isycat.ditto.github/Repository.update|update(){}[0]
+    final suspend fun writeContents(kotlin.collections/Map<kotlin/String, kotlin/ByteArray?>) // com.isycat.ditto.github/Repository.writeContents|writeContents(kotlin.collections.Map<kotlin.String,kotlin.ByteArray?>){}[0]
+}
+
+final class com.isycat.ditto.github/Returned { // com.isycat.ditto.github/Returned|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>) // com.isycat.ditto.github/Returned.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+
+    final val back // com.isycat.ditto.github/Returned.back|{}back[0]
+        final fun <get-back>(): kotlin/String // com.isycat.ditto.github/Returned.back.<get-back>|<get-back>(){}[0]
+    final val values // com.isycat.ditto.github/Returned.values|{}values[0]
+        final fun <get-values>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.isycat.ditto.github/Returned.values.<get-values>|<get-values>(){}[0]
+}
+
+final class com.isycat.ditto.github/SignIn { // com.isycat.ditto.github/SignIn|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String) // com.isycat.ditto.github/SignIn.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val callback // com.isycat.ditto.github/SignIn.callback|{}callback[0]
+        final fun <get-callback>(): kotlin/String // com.isycat.ditto.github/SignIn.callback.<get-callback>|<get-callback>(){}[0]
+    final val client // com.isycat.ditto.github/SignIn.client|{}client[0]
+        final fun <get-client>(): kotlin/String // com.isycat.ditto.github/SignIn.client.<get-client>|<get-client>(){}[0]
+    final val connected // com.isycat.ditto.github/SignIn.connected|{}connected[0]
+        final fun <get-connected>(): kotlin/String // com.isycat.ditto.github/SignIn.connected.<get-connected>|<get-connected>(){}[0]
+    final val slug // com.isycat.ditto.github/SignIn.slug|{}slug[0]
+        final fun <get-slug>(): kotlin/String // com.isycat.ditto.github/SignIn.slug.<get-slug>|<get-slug>(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.isycat.ditto.github/SignIn> { // com.isycat.ditto.github/SignIn.$serializer|null[0]
+        final val descriptor // com.isycat.ditto.github/SignIn.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.isycat.ditto.github/SignIn.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.isycat.ditto.github/SignIn.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.isycat.ditto.github/SignIn // com.isycat.ditto.github/SignIn.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.isycat.ditto.github/SignIn) // com.isycat.ditto.github/SignIn.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.isycat.ditto.github.SignIn){}[0]
+    }
+
+    final object Companion { // com.isycat.ditto.github/SignIn.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.isycat.ditto.github/SignIn> // com.isycat.ditto.github/SignIn.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github/SignedInMeanwhile : com.isycat.ditto.github/SignedIn { // com.isycat.ditto.github/SignedInMeanwhile|null[0]
+    constructor <init>() // com.isycat.ditto.github/SignedInMeanwhile.<init>|<init>(){}[0]
+
+    final suspend fun keep(kotlin/String?) // com.isycat.ditto.github/SignedInMeanwhile.keep|keep(kotlin.String?){}[0]
+    final suspend fun kept(): kotlin/String? // com.isycat.ditto.github/SignedInMeanwhile.kept|kept(){}[0]
+}
+
+final class com.isycat.ditto.github/Unreachable : kotlin/Exception { // com.isycat.ditto.github/Unreachable|null[0]
+    constructor <init>(kotlin/Throwable? = ...) // com.isycat.ditto.github/Unreachable.<init>|<init>(kotlin.Throwable?){}[0]
+}
+
+final class com.isycat.ditto.github/WorkingCopy { // com.isycat.ditto.github/WorkingCopy|null[0]
+    constructor <init>(com.isycat.ditto.github/Link, kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> = ..., kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> = ..., kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> = ..., com.isycat.ditto.github/Merging? = ..., kotlin/String? = ...) // com.isycat.ditto.github/WorkingCopy.<init>|<init>(com.isycat.ditto.github.Link;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,com.isycat.ditto.github.Edit>;kotlin.collections.Map<kotlin.String,com.isycat.ditto.github.Edit>;kotlin.collections.Map<kotlin.String,com.isycat.ditto.github.Edit>;com.isycat.ditto.github.Merging?;kotlin.String?){}[0]
+
+    final val base // com.isycat.ditto.github/WorkingCopy.base|{}base[0]
+        final fun <get-base>(): kotlin/String? // com.isycat.ditto.github/WorkingCopy.base.<get-base>|<get-base>(){}[0]
+    final val blobs // com.isycat.ditto.github/WorkingCopy.blobs|{}blobs[0]
+        final fun <get-blobs>(): kotlin.collections/Set<kotlin/String> // com.isycat.ditto.github/WorkingCopy.blobs.<get-blobs>|<get-blobs>(){}[0]
+    final val clean // com.isycat.ditto.github/WorkingCopy.clean|{}clean[0]
+        final fun <get-clean>(): kotlin/Boolean // com.isycat.ditto.github/WorkingCopy.clean.<get-clean>|<get-clean>(){}[0]
+    final val conflicts // com.isycat.ditto.github/WorkingCopy.conflicts|{}conflicts[0]
+        final fun <get-conflicts>(): kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> // com.isycat.ditto.github/WorkingCopy.conflicts.<get-conflicts>|<get-conflicts>(){}[0]
+    final val edited // com.isycat.ditto.github/WorkingCopy.edited|{}edited[0]
+        final fun <get-edited>(): kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> // com.isycat.ditto.github/WorkingCopy.edited.<get-edited>|<get-edited>(){}[0]
+    final val files // com.isycat.ditto.github/WorkingCopy.files|{}files[0]
+        final fun <get-files>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.isycat.ditto.github/WorkingCopy.files.<get-files>|<get-files>(){}[0]
+    final val link // com.isycat.ditto.github/WorkingCopy.link|{}link[0]
+        final fun <get-link>(): com.isycat.ditto.github/Link // com.isycat.ditto.github/WorkingCopy.link.<get-link>|<get-link>(){}[0]
+    final val merging // com.isycat.ditto.github/WorkingCopy.merging|{}merging[0]
+        final fun <get-merging>(): com.isycat.ditto.github/Merging? // com.isycat.ditto.github/WorkingCopy.merging.<get-merging>|<get-merging>(){}[0]
+    final val paths // com.isycat.ditto.github/WorkingCopy.paths|{}paths[0]
+        final fun <get-paths>(): kotlin.collections/Set<kotlin/String> // com.isycat.ditto.github/WorkingCopy.paths.<get-paths>|<get-paths>(){}[0]
+    final val reverting // com.isycat.ditto.github/WorkingCopy.reverting|{}reverting[0]
+        final fun <get-reverting>(): kotlin/String? // com.isycat.ditto.github/WorkingCopy.reverting.<get-reverting>|<get-reverting>(){}[0]
+    final val staged // com.isycat.ditto.github/WorkingCopy.staged|{}staged[0]
+        final fun <get-staged>(): kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> // com.isycat.ditto.github/WorkingCopy.staged.<get-staged>|<get-staged>(){}[0]
+    final val unfinished // com.isycat.ditto.github/WorkingCopy.unfinished|{}unfinished[0]
+        final fun <get-unfinished>(): kotlin/Boolean // com.isycat.ditto.github/WorkingCopy.unfinished.<get-unfinished>|<get-unfinished>(){}[0]
+
+    final fun component1(): com.isycat.ditto.github/Link // com.isycat.ditto.github/WorkingCopy.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // com.isycat.ditto.github/WorkingCopy.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.isycat.ditto.github/WorkingCopy.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> // com.isycat.ditto.github/WorkingCopy.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> // com.isycat.ditto.github/WorkingCopy.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> // com.isycat.ditto.github/WorkingCopy.component6|component6(){}[0]
+    final fun component7(): com.isycat.ditto.github/Merging? // com.isycat.ditto.github/WorkingCopy.component7|component7(){}[0]
+    final fun component8(): kotlin/String? // com.isycat.ditto.github/WorkingCopy.component8|component8(){}[0]
+    final fun copy(com.isycat.ditto.github/Link = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> = ..., kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> = ..., kotlin.collections/Map<kotlin/String, com.isycat.ditto.github/Edit> = ..., com.isycat.ditto.github/Merging? = ..., kotlin/String? = ...): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.copy|copy(com.isycat.ditto.github.Link;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,com.isycat.ditto.github.Edit>;kotlin.collections.Map<kotlin.String,com.isycat.ditto.github.Edit>;kotlin.collections.Map<kotlin.String,com.isycat.ditto.github.Edit>;com.isycat.ditto.github.Merging?;kotlin.String?){}[0]
+    final fun discard(kotlin.collections/Collection<kotlin/String>): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.discard|discard(kotlin.collections.Collection<kotlin.String>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github/WorkingCopy.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github/WorkingCopy.hashCode|hashCode(){}[0]
+    final fun movedTo(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>): com.isycat.ditto.github/WorkingCopy? // com.isycat.ditto.github/WorkingCopy.movedTo|movedTo(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun resolve(kotlin/String, kotlin/Boolean): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.resolve|resolve(kotlin.String;kotlin.Boolean){}[0]
+    final fun stage(kotlin.collections/Collection<kotlin/String>): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.stage|stage(kotlin.collections.Collection<kotlin.String>){}[0]
+    final fun taking(kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin.collections/Map<kotlin/String, kotlin/String>): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.taking|taking(kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.collections.Map<kotlin.String,kotlin.String>){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github/WorkingCopy.toString|toString(){}[0]
+    final fun undone(): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.undone|undone(){}[0]
+    final fun unstage(kotlin.collections/Collection<kotlin/String>): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.unstage|unstage(kotlin.collections.Collection<kotlin.String>){}[0]
+    final fun write(kotlin/String, kotlin/String?): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.write|write(kotlin.String;kotlin.String?){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.isycat.ditto.github/WorkingCopy> { // com.isycat.ditto.github/WorkingCopy.$serializer|null[0]
+        final val descriptor // com.isycat.ditto.github/WorkingCopy.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.isycat.ditto.github/WorkingCopy.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.isycat.ditto.github/WorkingCopy.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.isycat.ditto.github/WorkingCopy // com.isycat.ditto.github/WorkingCopy.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.isycat.ditto.github/WorkingCopy) // com.isycat.ditto.github/WorkingCopy.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.isycat.ditto.github.WorkingCopy){}[0]
+    }
+
+    final object Companion { // com.isycat.ditto.github/WorkingCopy.Companion|null[0]
+        final val $childSerializers // com.isycat.ditto.github/WorkingCopy.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<com.isycat.ditto.github/WorkingCopy> // com.isycat.ditto.github/WorkingCopy.Companion.serializer|serializer(){}[0]
+    }
+}
+
+sealed class com.isycat.ditto.github/GitHubFailure : kotlin/Exception { // com.isycat.ditto.github/GitHubFailure|null[0]
+    final class Moved : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.Moved|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.Moved.<init>|<init>(){}[0]
+    }
+
+    final class NameTaken : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.NameTaken|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.NameTaken.<init>|<init>(){}[0]
+    }
+
+    final class NotAllowed : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.NotAllowed|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.NotAllowed.<init>|<init>(){}[0]
+    }
+
+    final class NotCommitted : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.NotCommitted|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.NotCommitted.<init>|<init>(){}[0]
+    }
+
+    final class NotMerged : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.NotMerged|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.NotMerged.<init>|<init>(){}[0]
+    }
+
+    final class NothingStaged : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.NothingStaged|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.NothingStaged.<init>|<init>(){}[0]
+    }
+
+    final class Offline : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.Offline|null[0]
+        constructor <init>(kotlin/Throwable) // com.isycat.ditto.github/GitHubFailure.Offline.<init>|<init>(kotlin.Throwable){}[0]
+    }
+
+    final class SideToChoose : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.SideToChoose|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.SideToChoose.<init>|<init>(){}[0]
+    }
+
+    final class SignedOut : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.SignedOut|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.SignedOut.<init>|<init>(){}[0]
+    }
+
+    final class TooMany : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.TooMany|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.TooMany.<init>|<init>(){}[0]
+    }
+
+    final class Unexpected : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.Unexpected|null[0]
+        constructor <init>(kotlin/Int) // com.isycat.ditto.github/GitHubFailure.Unexpected.<init>|<init>(kotlin.Int){}[0]
+
+        final val status // com.isycat.ditto.github/GitHubFailure.Unexpected.status|{}status[0]
+            final fun <get-status>(): kotlin/Int // com.isycat.ditto.github/GitHubFailure.Unexpected.status.<get-status>|<get-status>(){}[0]
+    }
+
+    final class Workflows : com.isycat.ditto.github/GitHubFailure { // com.isycat.ditto.github/GitHubFailure.Workflows|null[0]
+        constructor <init>() // com.isycat.ditto.github/GitHubFailure.Workflows.<init>|<init>(){}[0]
+    }
+}
+
+sealed class com.isycat.ditto.github/NotConnected : kotlin/Exception { // com.isycat.ditto.github/NotConnected|null[0]
+    final class Blocked : com.isycat.ditto.github/NotConnected { // com.isycat.ditto.github/NotConnected.Blocked|null[0]
+        constructor <init>() // com.isycat.ditto.github/NotConnected.Blocked.<init>|<init>(){}[0]
+    }
+
+    final class Declined : com.isycat.ditto.github/NotConnected { // com.isycat.ditto.github/NotConnected.Declined|null[0]
+        constructor <init>() // com.isycat.ditto.github/NotConnected.Declined.<init>|<init>(){}[0]
+    }
+
+    final class NoAccess : com.isycat.ditto.github/NotConnected { // com.isycat.ditto.github/NotConnected.NoAccess|null[0]
+        constructor <init>() // com.isycat.ditto.github/NotConnected.NoAccess.<init>|<init>(){}[0]
+    }
+
+    final class SignedOut : com.isycat.ditto.github/NotConnected { // com.isycat.ditto.github/NotConnected.SignedOut|null[0]
+        constructor <init>() // com.isycat.ditto.github/NotConnected.SignedOut.<init>|<init>(){}[0]
+    }
+
+    final class Stale : com.isycat.ditto.github/NotConnected { // com.isycat.ditto.github/NotConnected.Stale|null[0]
+        constructor <init>() // com.isycat.ditto.github/NotConnected.Stale.<init>|<init>(){}[0]
+    }
+
+    final class Unavailable : com.isycat.ditto.github/NotConnected { // com.isycat.ditto.github/NotConnected.Unavailable|null[0]
+        constructor <init>() // com.isycat.ditto.github/NotConnected.Unavailable.<init>|<init>(){}[0]
+    }
+}
+
+final object com.isycat.ditto.github/ProjectGit { // com.isycat.ditto.github/ProjectGit|null[0]
+    final fun parseRemote(kotlin/String): com.isycat.ditto.github/RemoteInput // com.isycat.ditto.github/ProjectGit.parseRemote|parseRemote(kotlin.String){}[0]
+    final fun remoteUrlOf(kotlin/String): kotlin/String? // com.isycat.ditto.github/ProjectGit.remoteUrlOf|remoteUrlOf(kotlin.String){}[0]
+}
+
+final object com.isycat.ditto.github/SystemRandomness : com.isycat.ditto.github/Randomness { // com.isycat.ditto.github/SystemRandomness|null[0]
+    final fun bytes(kotlin/Int): kotlin/ByteArray // com.isycat.ditto.github/SystemRandomness.bytes|bytes(kotlin.Int){}[0]
+}
+
+final const val com.isycat.ditto.github/THEIRS_MERGED // com.isycat.ditto.github/THEIRS_MERGED|{}THEIRS_MERGED[0]
+    final fun <get-THEIRS_MERGED>(): kotlin/String // com.isycat.ditto.github/THEIRS_MERGED.<get-THEIRS_MERGED>|<get-THEIRS_MERGED>(){}[0]
+final const val com.isycat.ditto.github/THEIRS_REVERTED // com.isycat.ditto.github/THEIRS_REVERTED|{}THEIRS_REVERTED[0]
+    final fun <get-THEIRS_REVERTED>(): kotlin/String // com.isycat.ditto.github/THEIRS_REVERTED.<get-THEIRS_REVERTED>|<get-THEIRS_REVERTED>(){}[0]
+
+final fun com.isycat.ditto.github/blobOf(kotlin/ByteArray): kotlin/String // com.isycat.ditto.github/blobOf|blobOf(kotlin.ByteArray){}[0]
+final fun com.isycat.ditto.github/isOnGitHub(kotlin/String): kotlin/Boolean // com.isycat.ditto.github/isOnGitHub|isOnGitHub(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/behind(): kotlin/Int // com.isycat.ditto.github/behind|behind@com.isycat.ditto.github.Repository(){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/branches(): kotlin.collections/List<com.isycat.ditto.github/Named> // com.isycat.ditto.github/branches|branches@com.isycat.ditto.github.Repository(){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/changed(kotlin/String): kotlin.collections/List<com.isycat.ditto.github/Changed> // com.isycat.ditto.github/changed|changed@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/committed(kotlin/String): kotlin/String? // com.isycat.ditto.github/committed|committed@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/defaultBranch(): kotlin/String // com.isycat.ditto.github/defaultBranch|defaultBranch@com.isycat.ditto.github.Repository(){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/deleteBranch(kotlin/String, kotlin/Boolean) // com.isycat.ditto.github/deleteBranch|deleteBranch@com.isycat.ditto.github.Repository(kotlin.String;kotlin.Boolean){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/deleteTag(kotlin/String) // com.isycat.ditto.github/deleteTag|deleteTag@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/makeBranch(kotlin/String, kotlin/String?, kotlin/Boolean) // com.isycat.ditto.github/makeBranch|makeBranch@com.isycat.ditto.github.Repository(kotlin.String;kotlin.String?;kotlin.Boolean){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/makeTag(kotlin/String, kotlin/String?) // com.isycat.ditto.github/makeTag|makeTag@com.isycat.ditto.github.Repository(kotlin.String;kotlin.String?){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/merge(kotlin/String) // com.isycat.ditto.github/merge|merge@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/read(kotlin.collections/Collection<kotlin/String>): kotlin.collections/Map<kotlin/String, kotlin/String> // com.isycat.ditto.github/read|read@com.isycat.ditto.github.Repository(kotlin.collections.Collection<kotlin.String>){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/read(kotlin/String): kotlin/String? // com.isycat.ditto.github/read|read@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/read(kotlin/String, kotlin/String): kotlin/String? // com.isycat.ditto.github/read|read@com.isycat.ditto.github.Repository(kotlin.String;kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/renameBranch(kotlin/String, kotlin/String) // com.isycat.ditto.github/renameBranch|renameBranch@com.isycat.ditto.github.Repository(kotlin.String;kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/revert(kotlin/String) // com.isycat.ditto.github/revert|revert@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/switchTo(kotlin/String) // com.isycat.ditto.github/switchTo|switchTo@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/tags(): kotlin.collections/List<com.isycat.ditto.github/Named> // com.isycat.ditto.github/tags|tags@com.isycat.ditto.github.Repository(){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/theirs(kotlin/String): kotlin/String? // com.isycat.ditto.github/theirs|theirs@com.isycat.ditto.github.Repository(kotlin.String){}[0]
+final suspend fun (com.isycat.ditto.github/Repository).com.isycat.ditto.github/write(kotlin.collections/Map<kotlin/String, kotlin/String?>) // com.isycat.ditto.github/write|write@com.isycat.ditto.github.Repository(kotlin.collections.Map<kotlin.String,kotlin.String?>){}[0]
+
+// Targets: [native]
+final class com.isycat.ditto.github/FolderCopy : com.isycat.ditto.github/KeptCopy { // com.isycat.ditto.github/FolderCopy|null[0]
+    constructor <init>(toolkit.files/FilePath, kotlin/String, kotlin.coroutines/CoroutineContext = ...) // com.isycat.ditto.github/FolderCopy.<init>|<init>(toolkit.files.FilePath;kotlin.String;kotlin.coroutines.CoroutineContext){}[0]
+
+    final suspend fun content(kotlin/String): kotlin/ByteArray? // com.isycat.ditto.github/FolderCopy.content|content(kotlin.String){}[0]
+    final suspend fun copy(): com.isycat.ditto.github/WorkingCopy? // com.isycat.ditto.github/FolderCopy.copy|copy(){}[0]
+    final suspend fun drop(kotlin.collections/Set<kotlin/String>) // com.isycat.ditto.github/FolderCopy.drop|drop(kotlin.collections.Set<kotlin.String>){}[0]
+    final suspend fun forget() // com.isycat.ditto.github/FolderCopy.forget|forget(){}[0]
+    final suspend fun keep(com.isycat.ditto.github/WorkingCopy) // com.isycat.ditto.github/FolderCopy.keep|keep(com.isycat.ditto.github.WorkingCopy){}[0]
+    final suspend fun keep(kotlin/String, kotlin/ByteArray) // com.isycat.ditto.github/FolderCopy.keep|keep(kotlin.String;kotlin.ByteArray){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.ditto.github/GitSetUpFailed : kotlin/Exception { // com.isycat.ditto.github/GitSetUpFailed|null[0]
+    constructor <init>(kotlin/String) // com.isycat.ditto.github/GitSetUpFailed.<init>|<init>(kotlin.String){}[0]
+
+    final val reason // com.isycat.ditto.github/GitSetUpFailed.reason|{}reason[0]
+        final fun <get-reason>(): kotlin/String // com.isycat.ditto.github/GitSetUpFailed.reason.<get-reason>|<get-reason>(){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.ditto.github/LocalGit : com.isycat.ditto.github/GitBackend { // com.isycat.ditto.github/LocalGit|null[0]
+    constructor <init>(kotlin/String = ..., kotlin.coroutines/CoroutineContext = ...) // com.isycat.ditto.github/LocalGit.<init>|<init>(kotlin.String;kotlin.coroutines.CoroutineContext){}[0]
+
+    final fun watchRepo(kotlin/String): kotlinx.coroutines.flow/Flow<kotlin/Unit> // com.isycat.ditto.github/LocalGit.watchRepo|watchRepo(kotlin.String){}[0]
+    final suspend fun commitFiles(kotlin/String, kotlin/String): kotlin.collections/List<com.isycat.ditto.github/GitCommitFile> // com.isycat.ditto.github/LocalGit.commitFiles|commitFiles(kotlin.String;kotlin.String){}[0]
+    final suspend fun findRepoRoot(kotlin/String): kotlin/String? // com.isycat.ditto.github/LocalGit.findRepoRoot|findRepoRoot(kotlin.String){}[0]
+    final suspend fun readFile(kotlin/String, kotlin/String, kotlin/String?): kotlin/String? // com.isycat.ditto.github/LocalGit.readFile|readFile(kotlin.String;kotlin.String;kotlin.String?){}[0]
+    final suspend fun run(kotlin/String, com.isycat.ditto.github/GitOp): com.isycat.ditto.github/GitActionResult // com.isycat.ditto.github/LocalGit.run|run(kotlin.String;com.isycat.ditto.github.GitOp){}[0]
+    final suspend fun setUp(toolkit.files/FilePath, com.isycat.ditto.github/ProjectGitSetup, kotlin.collections/List<kotlin/String> = ...): kotlin/Unit? // com.isycat.ditto.github/LocalGit.setUp|setUp(toolkit.files.FilePath;com.isycat.ditto.github.ProjectGitSetup;kotlin.collections.List<kotlin.String>){}[0]
+    final suspend fun snapshot(kotlin/String, kotlin/String, kotlin/Int): com.isycat.ditto.github/GitRepoSnapshot // com.isycat.ditto.github/LocalGit.snapshot|snapshot(kotlin.String;kotlin.String;kotlin.Int){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.ditto.github/SystemCredentials : com.isycat.ditto.github/SignedIn { // com.isycat.ditto.github/SystemCredentials|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String) // com.isycat.ditto.github/SystemCredentials.<init>|<init>(kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final var lasts // com.isycat.ditto.github/SystemCredentials.lasts|{}lasts[0]
+        final fun <get-lasts>(): kotlin/Boolean // com.isycat.ditto.github/SystemCredentials.lasts.<get-lasts>|<get-lasts>(){}[0]
+
+    final suspend fun keep(kotlin/String?) // com.isycat.ditto.github/SystemCredentials.keep|keep(kotlin.String?){}[0]
+    final suspend fun kept(): kotlin/String? // com.isycat.ditto.github/SystemCredentials.kept|kept(){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.ditto.github/SystemHttp : com.isycat.ditto.github/Http { // com.isycat.ditto.github/SystemHttp|null[0]
+    constructor <init>() // com.isycat.ditto.github/SystemHttp.<init>|<init>(){}[0]
+
+    final suspend fun send(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String?): com.isycat.ditto.github/Answer // com.isycat.ditto.github/SystemHttp.send|send(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?){}[0]
+}
+
+// Targets: [native]
+final class com.isycat.ditto.github/SystemPages : com.isycat.ditto.github/GitHubPages { // com.isycat.ditto.github/SystemPages|null[0]
+    constructor <init>(kotlin/Function1<kotlin/String, kotlin/Boolean>) // com.isycat.ditto.github/SystemPages.<init>|<init>(kotlin.Function1<kotlin.String,kotlin.Boolean>){}[0]
+
+    final fun done() // com.isycat.ditto.github/SystemPages.done|done(){}[0]
+    final fun open(kotlin/String) // com.isycat.ditto.github/SystemPages.open|open(kotlin.String){}[0]
+    final suspend fun visit(com.isycat.ditto.github/SignIn, kotlin/Function2<kotlin/String, kotlin/String?, kotlin/String>): com.isycat.ditto.github/Returned // com.isycat.ditto.github/SystemPages.visit|visit(com.isycat.ditto.github.SignIn;kotlin.Function2<kotlin.String,kotlin.String?,kotlin.String>){}[0]
+}
+
+// Targets: [native]
+final fun com.isycat.ditto.github/desktopGitHub(kotlin/String, toolkit.files/FilePath, kotlin/String, kotlin/String, kotlin/Function1<kotlin/String, kotlin/Boolean>): com.isycat.ditto.github/GitHub // com.isycat.ditto.github/desktopGitHub|desktopGitHub(kotlin.String;toolkit.files.FilePath;kotlin.String;kotlin.String;kotlin.Function1<kotlin.String,kotlin.Boolean>){}[0]
+
+// Targets: [wasmJs]
+final class com.isycat.ditto.github/BrowserHttp : com.isycat.ditto.github/Http { // com.isycat.ditto.github/BrowserHttp|null[0]
+    constructor <init>(kotlin/String) // com.isycat.ditto.github/BrowserHttp.<init>|<init>(kotlin.String){}[0]
+
+    final suspend fun send(kotlin/String, kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String>, kotlin/String?): com.isycat.ditto.github/Answer // com.isycat.ditto.github/BrowserHttp.send|send(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.String?){}[0]
+}
+
+// Targets: [wasmJs]
+final class com.isycat.ditto.github/BrowserPages : com.isycat.ditto.github/GitHubPages { // com.isycat.ditto.github/BrowserPages|null[0]
+    constructor <init>(kotlin/String, kotlin/String = ...) // com.isycat.ditto.github/BrowserPages.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final fun done() // com.isycat.ditto.github/BrowserPages.done|done(){}[0]
+    final fun open(kotlin/String) // com.isycat.ditto.github/BrowserPages.open|open(kotlin.String){}[0]
+    final suspend fun visit(com.isycat.ditto.github/SignIn, kotlin/Function2<kotlin/String, kotlin/String?, kotlin/String>): com.isycat.ditto.github/Returned // com.isycat.ditto.github/BrowserPages.visit|visit(com.isycat.ditto.github.SignIn;kotlin.Function2<kotlin.String,kotlin.String?,kotlin.String>){}[0]
+}
+
+// Targets: [wasmJs]
+final class com.isycat.ditto.github/KeptInBrowser : com.isycat.ditto.github/KeptCopy { // com.isycat.ditto.github/KeptInBrowser|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // com.isycat.ditto.github/KeptInBrowser.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final suspend fun content(kotlin/String): kotlin/ByteArray? // com.isycat.ditto.github/KeptInBrowser.content|content(kotlin.String){}[0]
+    final suspend fun copy(): com.isycat.ditto.github/WorkingCopy? // com.isycat.ditto.github/KeptInBrowser.copy|copy(){}[0]
+    final suspend fun drop(kotlin.collections/Set<kotlin/String>) // com.isycat.ditto.github/KeptInBrowser.drop|drop(kotlin.collections.Set<kotlin.String>){}[0]
+    final suspend fun forget() // com.isycat.ditto.github/KeptInBrowser.forget|forget(){}[0]
+    final suspend fun keep(com.isycat.ditto.github/WorkingCopy) // com.isycat.ditto.github/KeptInBrowser.keep|keep(com.isycat.ditto.github.WorkingCopy){}[0]
+    final suspend fun keep(kotlin/String, kotlin/ByteArray) // com.isycat.ditto.github/KeptInBrowser.keep|keep(kotlin.String;kotlin.ByteArray){}[0]
+}
+
+// Targets: [wasmJs]
+final class com.isycat.ditto.github/SignedInBrowser : com.isycat.ditto.github/SignedIn { // com.isycat.ditto.github/SignedInBrowser|null[0]
+    constructor <init>(kotlin/String) // com.isycat.ditto.github/SignedInBrowser.<init>|<init>(kotlin.String){}[0]
+
+    final suspend fun keep(kotlin/String?) // com.isycat.ditto.github/SignedInBrowser.keep|keep(kotlin.String?){}[0]
+    final suspend fun kept(): kotlin/String? // com.isycat.ditto.github/SignedInBrowser.kept|kept(){}[0]
+}
+
+// Targets: [wasmJs]
+final fun com.isycat.ditto.github/besidePage(kotlin/String): kotlin/String // com.isycat.ditto.github/besidePage|besidePage(kotlin.String){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.ditto.github/browserGitHub(kotlin/String, kotlin/String, kotlin/String = ...): com.isycat.ditto.github/GitHub // com.isycat.ditto.github/browserGitHub|browserGitHub(kotlin.String;kotlin.String;kotlin.String){}[0]
