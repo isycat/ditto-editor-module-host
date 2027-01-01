@@ -1,4 +1,5 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+// A few fields are wider on one system than on the other: what is put in them is converted to each.
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.UnsafeNumber::class)
 
 package com.isycat.ditto.github
 
@@ -45,7 +46,7 @@ internal actual class Loopback actual constructor() {
         memScoped {
             val longest = alloc<timeval>().apply {
                 tv_sec = (CALLER_WAITS / 1000).convert()
-                tv_usec = 0
+                tv_usec = 0.convert()
             }
             platform.posix.setsockopt(it, SOL_SOCKET, SO_RCVTIMEO, longest.ptr, sizeOf<timeval>().convert())
         }
