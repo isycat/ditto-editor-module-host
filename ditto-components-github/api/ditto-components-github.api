@@ -1,0 +1,384 @@
+public final class com/isycat/ditto/github/ui/ComposableSingletons$AnswerDialogKt {
+	public static final field INSTANCE Lcom/isycat/ditto/github/ui/ComposableSingletons$AnswerDialogKt;
+	public fun <init> ()V
+	public final fun getLambda$-1540222079$com_isycat_ditto_components_github ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$1825054166$com_isycat_ditto_components_github ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class com/isycat/ditto/github/ui/ComposableSingletons$GitChangesKt {
+	public static final field INSTANCE Lcom/isycat/ditto/github/ui/ComposableSingletons$GitChangesKt;
+	public fun <init> ()V
+	public final fun getLambda$955255127$com_isycat_ditto_components_github ()Lkotlin/jvm/functions/Function4;
+}
+
+public final class com/isycat/ditto/github/ui/ComposableSingletons$GitHubConnectingKt {
+	public static final field INSTANCE Lcom/isycat/ditto/github/ui/ComposableSingletons$GitHubConnectingKt;
+	public fun <init> ()V
+	public final fun getLambda$-1759216047$com_isycat_ditto_components_github ()Lkotlin/jvm/functions/Function2;
+	public final fun getLambda$1597518309$com_isycat_ditto_components_github ()Lkotlin/jvm/functions/Function3;
+}
+
+public final class com/isycat/ditto/github/ui/DirtySwitchChoice : java/lang/Enum {
+	public static final field DISCARD_AND_SWITCH Lcom/isycat/ditto/github/ui/DirtySwitchChoice;
+	public static final field SAVE_AND_SWITCH Lcom/isycat/ditto/github/ui/DirtySwitchChoice;
+	public static final field STASH_AND_SWITCH Lcom/isycat/ditto/github/ui/DirtySwitchChoice;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/DirtySwitchChoice;
+	public static fun values ()[Lcom/isycat/ditto/github/ui/DirtySwitchChoice;
+}
+
+public final class com/isycat/ditto/github/ui/GitActionsKt {
+	public static final fun commitStaged (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;)V
+	public static synthetic fun commitStaged$default (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;ILjava/lang/Object;)V
+	public static final fun confirmDirtySwitch (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;ZLcom/isycat/ditto/github/ui/DirtySwitchChoice;)V
+	public static final fun performOp (Lcom/isycat/ditto/github/ui/GitController;Lcom/isycat/ditto/github/GitOp;ZLkotlin/jvm/functions/Function0;)V
+	public static synthetic fun performOp$default (Lcom/isycat/ditto/github/ui/GitController;Lcom/isycat/ditto/github/GitOp;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static final fun requestSwitchBranch (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;Z)V
+	public static synthetic fun requestSwitchBranch$default (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;ZILjava/lang/Object;)V
+	public static final fun saveAndCommit (Lcom/isycat/ditto/github/ui/GitController;Lcom/isycat/ditto/github/ui/GitDocument;)V
+	public static final fun saveRemote (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;)V
+	public static final fun stageAllChanges (Lcom/isycat/ditto/github/ui/GitController;Z)V
+	public static final fun toggleChangeDiff (Lcom/isycat/ditto/github/ui/GitController;Lcom/isycat/ditto/github/GitChange;)V
+	public static final fun toggleCommit (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;)V
+	public static final fun toggleCommitFileDiff (Lcom/isycat/ditto/github/ui/GitController;Lcom/isycat/ditto/github/GitCommit;Lcom/isycat/ditto/github/GitCommitFile;)V
+}
+
+public final class com/isycat/ditto/github/ui/GitController {
+	public static final field $stable I
+	public static final field Companion Lcom/isycat/ditto/github/ui/GitController$Companion;
+	public fun <init> (Lcom/isycat/ditto/github/ui/GitProgram;Lcom/isycat/ditto/github/GitBackend;Lcom/isycat/ditto/github/GitHub;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/isycat/ditto/github/ui/GitProgram;Lcom/isycat/ditto/github/GitBackend;Lcom/isycat/ditto/github/GitHub;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBusy ()Z
+	public final fun getCommitDraft ()Ljava/lang/String;
+	public final fun getCommitPage ()I
+	public final fun getExpandedCommitFile ()Lkotlin/Pair;
+	public final fun getExpandedDiffPath ()Ljava/lang/String;
+	public final fun getGitHub ()Lcom/isycat/ditto/github/GitHub;
+	public final fun getGitHubOffered ()Z
+	public final fun getPendingDialog ()Lcom/isycat/ditto/github/ui/GitDialogState;
+	public final fun getProblem ()Ljava/lang/String;
+	public final fun getProgram ()Lcom/isycat/ditto/github/ui/GitProgram;
+	public final fun getSelectedCommitHash ()Ljava/lang/String;
+	public final fun getSelectedTab ()Lcom/isycat/ditto/github/ui/GitTab;
+	public final fun getSnapshot ()Lcom/isycat/ditto/github/GitRepoSnapshot;
+	public final fun onProjectSaved (Ljava/lang/String;)V
+	public final fun projectInFront ()Lcom/isycat/ditto/github/ui/GitProject;
+	public final fun projectOf (Lcom/isycat/ditto/github/ui/GitDocument;)Lcom/isycat/ditto/github/ui/GitProject;
+	public final fun requestRefresh ()V
+	public final fun serve (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun setCommitDraft (Ljava/lang/String;)V
+	public final fun setPendingDialog (Lcom/isycat/ditto/github/ui/GitDialogState;)V
+	public final fun setProblem (Ljava/lang/String;)V
+	public final fun setSelectedTab (Lcom/isycat/ditto/github/ui/GitTab;)V
+	public final fun syncNow (Lcom/isycat/ditto/github/ui/GitDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun syncNow$default (Lcom/isycat/ditto/github/ui/GitController;Lcom/isycat/ditto/github/ui/GitDocument;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/ui/GitController$Companion {
+}
+
+public abstract interface class com/isycat/ditto/github/ui/GitDialogState {
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$AddRemote : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitDialogState$AddRemote;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$AddRemote;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$AddRemote;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCurrentUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$DeleteBranch : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitDialogState$DeleteBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$DeleteBranch;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$DeleteBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$DeleteTag : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitDialogState$DeleteTag;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$DeleteTag;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$DeleteTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$DirtySwitch : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy (Ljava/lang/String;Z)Lcom/isycat/ditto/github/ui/GitDialogState$DirtySwitch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$DirtySwitch;Ljava/lang/String;ZILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$DirtySwitch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBranch ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isRemote ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$DiscardConfirm : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/ditto/github/ui/GitItem;Lcom/isycat/ditto/github/GitChange;)V
+	public final fun component1 ()Lcom/isycat/ditto/github/ui/GitItem;
+	public final fun component2 ()Lcom/isycat/ditto/github/GitChange;
+	public final fun copy (Lcom/isycat/ditto/github/ui/GitItem;Lcom/isycat/ditto/github/GitChange;)Lcom/isycat/ditto/github/ui/GitDialogState$DiscardConfirm;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$DiscardConfirm;Lcom/isycat/ditto/github/ui/GitItem;Lcom/isycat/ditto/github/GitChange;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$DiscardConfirm;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChange ()Lcom/isycat/ditto/github/GitChange;
+	public final fun getItem ()Lcom/isycat/ditto/github/ui/GitItem;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$Disconnect : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Lcom/isycat/ditto/github/ui/GitDialogState$Disconnect;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$Disconnect;Ljava/lang/String;IILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$Disconnect;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRepository ()Ljava/lang/String;
+	public final fun getUncommitted ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$NewBranch : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitDialogState$NewBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$NewBranch;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$NewBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getStartPoint ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$NewTag : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitDialogState$NewTag;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$NewTag;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$NewTag;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTarget ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$RenameBranch : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitDialogState$RenameBranch;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$RenameBranch;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$RenameBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOldName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$RevertConfirm : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/ditto/github/GitCommit;)V
+	public final fun component1 ()Lcom/isycat/ditto/github/GitCommit;
+	public final fun copy (Lcom/isycat/ditto/github/GitCommit;)Lcom/isycat/ditto/github/ui/GitDialogState$RevertConfirm;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$RevertConfirm;Lcom/isycat/ditto/github/GitCommit;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$RevertConfirm;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommit ()Lcom/isycat/ditto/github/GitCommit;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogState$SignIn : com/isycat/ditto/github/ui/GitDialogState {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Lcom/isycat/ditto/github/ui/GitDialogState$SignIn;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitDialogState$SignIn;Ljava/lang/String;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitDialogState$SignIn;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAgain ()Lkotlin/jvm/functions/Function0;
+	public final fun getRepoRoot ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitDialogsKt {
+	public static final fun GitLayer (Lcom/isycat/ditto/github/ui/GitController;Landroidx/compose/runtime/Composer;I)V
+}
+
+public abstract interface class com/isycat/ditto/github/ui/GitDocument {
+	public abstract fun getDirty ()Z
+	public abstract fun getPlace ()Ljava/lang/String;
+	public abstract fun getProject ()Ljava/lang/String;
+	public abstract fun getTitle ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitExtension : com/isycat/editormodule/extension/EditorExtension {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/ditto/github/ui/GitController;Ljava/lang/String;)V
+	public fun getApiVersion ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun getName ()Ljava/lang/String;
+	public fun install (Lcom/isycat/editormodule/extension/EditorExtensionHost;)V
+}
+
+public final class com/isycat/ditto/github/ui/GitHubAction {
+	public static final field $stable I
+	public final fun available (Lcom/isycat/ditto/github/ui/GitController;)Z
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun run (Lcom/isycat/ditto/github/ui/GitController;)V
+}
+
+public final class com/isycat/ditto/github/ui/GitHubActions {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/ditto/github/ui/GitHubActions;
+	public final fun getConnect ()Lcom/isycat/ditto/github/ui/GitHubAction;
+	public final fun getDisconnect ()Lcom/isycat/ditto/github/ui/GitHubAction;
+	public final fun getOpen ()Lcom/isycat/ditto/github/ui/GitHubAction;
+}
+
+public final class com/isycat/ditto/github/ui/GitHubConnectingKt {
+	public static final field GITHUB_DIALOG Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitHubSavingKt {
+	public static final field SAVE_TYPE Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitHubWhyKt {
+	public static final fun whyNotConnected (Lcom/isycat/ditto/github/NotConnected;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun whyOnGitHub (Lcom/isycat/ditto/github/GitHubFailure;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitHubWords {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/isycat/ditto/github/ui/GitHubWords;
+	public final fun getFiles ()Ljava/util/Map;
+}
+
+public final class com/isycat/ditto/github/ui/GitItem {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/Object;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/Object;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAbout ()Ljava/lang/String;
+	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getWhat ()Ljava/lang/Object;
+}
+
+public final class com/isycat/ditto/github/ui/GitPanelKt {
+	public static final field GIT_BRANCH_LIST Ljava/lang/String;
+	public static final field GIT_CHANGE_ROW Ljava/lang/String;
+	public static final field GIT_COMMIT_BUTTON Ljava/lang/String;
+	public static final field GIT_COMMIT_DETAIL Ljava/lang/String;
+	public static final field GIT_COMMIT_FIELD Ljava/lang/String;
+	public static final field GIT_COMMIT_ROW Ljava/lang/String;
+	public static final field GIT_CONFLICT_ROW Ljava/lang/String;
+	public static final field GIT_DIALOG Ljava/lang/String;
+	public static final field GIT_DIFF_BOX Ljava/lang/String;
+	public static final field GIT_LOAD_MORE Ljava/lang/String;
+	public static final field GIT_PANEL_CONTENT Ljava/lang/String;
+	public static final field GIT_TABS Ljava/lang/String;
+	public static final field GIT_UNSAVED_BANNER Ljava/lang/String;
+	public static final fun GitPanelContent (Landroidx/compose/foundation/layout/ColumnScope;Lcom/isycat/ditto/github/ui/GitController;Lcom/isycat/ditto/github/ui/GitDocument;Landroidx/compose/runtime/Composer;I)V
+	public static final fun GitPanelMark (Lcom/isycat/ditto/github/ui/GitController;Landroidx/compose/runtime/Composer;I)V
+	public static final fun getGIT_PANEL_TITLE ()Ljava/lang/String;
+	public static final fun getGitPanelIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public abstract interface class com/isycat/ditto/github/ui/GitProgram {
+	public abstract fun changes (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun fileName (Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun getCanSave ()Z
+	public abstract fun getDocuments ()Ljava/util/List;
+	public abstract fun getFront ()Lcom/isycat/ditto/github/ui/GitDocument;
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun getPanelShown ()Z
+	public abstract fun getProjectFile ()Ljava/lang/String;
+	public abstract fun itemOf (Ljava/lang/String;Ljava/lang/String;Lcom/isycat/ditto/github/ui/GitProject;Lcom/isycat/ditto/github/ui/GitDocument;)Lcom/isycat/ditto/github/ui/GitItem;
+	public abstract fun letGo (Lcom/isycat/ditto/github/ui/GitDocument;)V
+	public abstract fun open (Ljava/lang/String;)V
+	public abstract fun projectTitle (Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun projectsIn (Lcom/isycat/ditto/github/Repository;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun reload (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun save (Lcom/isycat/ditto/github/ui/GitDocument;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun saveAt (Lcom/isycat/ditto/github/ui/GitDocument;Ljava/lang/String;)V
+	public abstract fun select (Lcom/isycat/ditto/github/ui/GitDocument;Lcom/isycat/ditto/github/ui/GitItem;)Z
+	public abstract fun setPanelShown (Z)V
+	public abstract fun tell (Ljava/lang/String;)V
+}
+
+public final class com/isycat/ditto/github/ui/GitProject {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitProject;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitProject;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitProject;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getProjectDir ()Ljava/lang/String;
+	public final fun getRepoRoot ()Ljava/lang/String;
+	public final fun getRootFile ()Ljava/lang/String;
+	public final fun getRootFileName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/GitSaveFailed : java/lang/Exception {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class com/isycat/ditto/github/ui/GitTab : java/lang/Enum {
+	public static final field BRANCHES Lcom/isycat/ditto/github/ui/GitTab;
+	public static final field CHANGES Lcom/isycat/ditto/github/ui/GitTab;
+	public static final field HISTORY Lcom/isycat/ditto/github/ui/GitTab;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitTab;
+	public static fun values ()[Lcom/isycat/ditto/github/ui/GitTab;
+}
+
+public final class com/isycat/ditto/github/ui/GitValueChange {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/isycat/ditto/github/ui/GitValueChange;
+	public static synthetic fun copy$default (Lcom/isycat/ditto/github/ui/GitValueChange;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/isycat/ditto/github/ui/GitValueChange;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAfter ()Ljava/lang/String;
+	public final fun getBefore ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/isycat/ditto/github/ui/SavedInPage {
+	public static final field $stable I
+	public fun <init> (Lcom/isycat/ditto/github/ui/GitController;)V
+	public final fun asFile (Lcom/isycat/ditto/github/ui/GitDocument;ZLjava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+

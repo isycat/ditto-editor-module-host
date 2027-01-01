@@ -1,0 +1,485 @@
+// Klib ABI Dump
+// Targets: [linuxX64, macosArm64, mingwX64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <com.isycat:ditto-components-github>
+final enum class com.isycat.ditto.github.ui/DirtySwitchChoice : kotlin/Enum<com.isycat.ditto.github.ui/DirtySwitchChoice> { // com.isycat.ditto.github.ui/DirtySwitchChoice|null[0]
+    enum entry DISCARD_AND_SWITCH // com.isycat.ditto.github.ui/DirtySwitchChoice.DISCARD_AND_SWITCH|null[0]
+    enum entry SAVE_AND_SWITCH // com.isycat.ditto.github.ui/DirtySwitchChoice.SAVE_AND_SWITCH|null[0]
+    enum entry STASH_AND_SWITCH // com.isycat.ditto.github.ui/DirtySwitchChoice.STASH_AND_SWITCH|null[0]
+
+    final val entries // com.isycat.ditto.github.ui/DirtySwitchChoice.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.ditto.github.ui/DirtySwitchChoice> // com.isycat.ditto.github.ui/DirtySwitchChoice.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.ditto.github.ui/DirtySwitchChoice // com.isycat.ditto.github.ui/DirtySwitchChoice.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.ditto.github.ui/DirtySwitchChoice> // com.isycat.ditto.github.ui/DirtySwitchChoice.values|values#static(){}[0]
+}
+
+final enum class com.isycat.ditto.github.ui/GitTab : kotlin/Enum<com.isycat.ditto.github.ui/GitTab> { // com.isycat.ditto.github.ui/GitTab|null[0]
+    enum entry BRANCHES // com.isycat.ditto.github.ui/GitTab.BRANCHES|null[0]
+    enum entry CHANGES // com.isycat.ditto.github.ui/GitTab.CHANGES|null[0]
+    enum entry HISTORY // com.isycat.ditto.github.ui/GitTab.HISTORY|null[0]
+
+    final val entries // com.isycat.ditto.github.ui/GitTab.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.isycat.ditto.github.ui/GitTab> // com.isycat.ditto.github.ui/GitTab.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.isycat.ditto.github.ui/GitTab // com.isycat.ditto.github.ui/GitTab.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.isycat.ditto.github.ui/GitTab> // com.isycat.ditto.github.ui/GitTab.values|values#static(){}[0]
+}
+
+abstract interface com.isycat.ditto.github.ui/GitDocument { // com.isycat.ditto.github.ui/GitDocument|null[0]
+    abstract val dirty // com.isycat.ditto.github.ui/GitDocument.dirty|{}dirty[0]
+        abstract fun <get-dirty>(): kotlin/Boolean // com.isycat.ditto.github.ui/GitDocument.dirty.<get-dirty>|<get-dirty>(){}[0]
+    abstract val place // com.isycat.ditto.github.ui/GitDocument.place|{}place[0]
+        abstract fun <get-place>(): kotlin/String? // com.isycat.ditto.github.ui/GitDocument.place.<get-place>|<get-place>(){}[0]
+    abstract val project // com.isycat.ditto.github.ui/GitDocument.project|{}project[0]
+        abstract fun <get-project>(): kotlin/String? // com.isycat.ditto.github.ui/GitDocument.project.<get-project>|<get-project>(){}[0]
+    abstract val title // com.isycat.ditto.github.ui/GitDocument.title|{}title[0]
+        abstract fun <get-title>(): kotlin/String // com.isycat.ditto.github.ui/GitDocument.title.<get-title>|<get-title>(){}[0]
+}
+
+abstract interface com.isycat.ditto.github.ui/GitProgram { // com.isycat.ditto.github.ui/GitProgram|null[0]
+    abstract val canSave // com.isycat.ditto.github.ui/GitProgram.canSave|{}canSave[0]
+        abstract fun <get-canSave>(): kotlin/Boolean // com.isycat.ditto.github.ui/GitProgram.canSave.<get-canSave>|<get-canSave>(){}[0]
+    abstract val documents // com.isycat.ditto.github.ui/GitProgram.documents|{}documents[0]
+        abstract fun <get-documents>(): kotlin.collections/List<com.isycat.ditto.github.ui/GitDocument> // com.isycat.ditto.github.ui/GitProgram.documents.<get-documents>|<get-documents>(){}[0]
+    abstract val front // com.isycat.ditto.github.ui/GitProgram.front|{}front[0]
+        abstract fun <get-front>(): com.isycat.ditto.github.ui/GitDocument? // com.isycat.ditto.github.ui/GitProgram.front.<get-front>|<get-front>(){}[0]
+    abstract val name // com.isycat.ditto.github.ui/GitProgram.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String // com.isycat.ditto.github.ui/GitProgram.name.<get-name>|<get-name>(){}[0]
+    abstract val projectFile // com.isycat.ditto.github.ui/GitProgram.projectFile|{}projectFile[0]
+        abstract fun <get-projectFile>(): kotlin/String // com.isycat.ditto.github.ui/GitProgram.projectFile.<get-projectFile>|<get-projectFile>(){}[0]
+
+    abstract var panelShown // com.isycat.ditto.github.ui/GitProgram.panelShown|{}panelShown[0]
+        abstract fun <get-panelShown>(): kotlin/Boolean // com.isycat.ditto.github.ui/GitProgram.panelShown.<get-panelShown>|<get-panelShown>(){}[0]
+        abstract fun <set-panelShown>(kotlin/Boolean) // com.isycat.ditto.github.ui/GitProgram.panelShown.<set-panelShown>|<set-panelShown>(kotlin.Boolean){}[0]
+
+    abstract fun fileName(kotlin/String): kotlin/String // com.isycat.ditto.github.ui/GitProgram.fileName|fileName(kotlin.String){}[0]
+    abstract fun itemOf(kotlin/String, kotlin/String, com.isycat.ditto.github.ui/GitProject, com.isycat.ditto.github.ui/GitDocument): com.isycat.ditto.github.ui/GitItem // com.isycat.ditto.github.ui/GitProgram.itemOf|itemOf(kotlin.String;kotlin.String;com.isycat.ditto.github.ui.GitProject;com.isycat.ditto.github.ui.GitDocument){}[0]
+    abstract fun letGo(com.isycat.ditto.github.ui/GitDocument) // com.isycat.ditto.github.ui/GitProgram.letGo|letGo(com.isycat.ditto.github.ui.GitDocument){}[0]
+    abstract fun open(kotlin/String) // com.isycat.ditto.github.ui/GitProgram.open|open(kotlin.String){}[0]
+    abstract fun projectTitle(kotlin/String): kotlin/String // com.isycat.ditto.github.ui/GitProgram.projectTitle|projectTitle(kotlin.String){}[0]
+    abstract fun saveAt(com.isycat.ditto.github.ui/GitDocument, kotlin/String) // com.isycat.ditto.github.ui/GitProgram.saveAt|saveAt(com.isycat.ditto.github.ui.GitDocument;kotlin.String){}[0]
+    abstract fun select(com.isycat.ditto.github.ui/GitDocument, com.isycat.ditto.github.ui/GitItem): kotlin/Boolean // com.isycat.ditto.github.ui/GitProgram.select|select(com.isycat.ditto.github.ui.GitDocument;com.isycat.ditto.github.ui.GitItem){}[0]
+    abstract fun tell(kotlin/String) // com.isycat.ditto.github.ui/GitProgram.tell|tell(kotlin.String){}[0]
+    abstract suspend fun changes(kotlin/String, kotlin/String?, kotlin/String?): kotlin.collections/List<com.isycat.ditto.github.ui/GitValueChange> // com.isycat.ditto.github.ui/GitProgram.changes|changes(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+    abstract suspend fun projectsIn(com.isycat.ditto.github/Repository): kotlin.collections/List<kotlin/String> // com.isycat.ditto.github.ui/GitProgram.projectsIn|projectsIn(com.isycat.ditto.github.Repository){}[0]
+    abstract suspend fun reload(kotlin/String): kotlin/String? // com.isycat.ditto.github.ui/GitProgram.reload|reload(kotlin.String){}[0]
+    abstract suspend fun save(com.isycat.ditto.github.ui/GitDocument) // com.isycat.ditto.github.ui/GitProgram.save|save(com.isycat.ditto.github.ui.GitDocument){}[0]
+}
+
+sealed interface com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState|null[0]
+    final class AddRemote : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.AddRemote|null[0]
+        constructor <init>(kotlin/String?) // com.isycat.ditto.github.ui/GitDialogState.AddRemote.<init>|<init>(kotlin.String?){}[0]
+
+        final val currentUrl // com.isycat.ditto.github.ui/GitDialogState.AddRemote.currentUrl|{}currentUrl[0]
+            final fun <get-currentUrl>(): kotlin/String? // com.isycat.ditto.github.ui/GitDialogState.AddRemote.currentUrl.<get-currentUrl>|<get-currentUrl>(){}[0]
+
+        final fun component1(): kotlin/String? // com.isycat.ditto.github.ui/GitDialogState.AddRemote.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): com.isycat.ditto.github.ui/GitDialogState.AddRemote // com.isycat.ditto.github.ui/GitDialogState.AddRemote.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.AddRemote.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.AddRemote.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.AddRemote.toString|toString(){}[0]
+    }
+
+    final class DeleteBranch : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.<init>|<init>(kotlin.String){}[0]
+
+        final val name // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github.ui/GitDialogState.DeleteBranch // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DeleteBranch.toString|toString(){}[0]
+    }
+
+    final class DeleteTag : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.DeleteTag|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.<init>|<init>(kotlin.String){}[0]
+
+        final val name // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github.ui/GitDialogState.DeleteTag // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DeleteTag.toString|toString(){}[0]
+    }
+
+    final class DirtySwitch : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch|null[0]
+        constructor <init>(kotlin/String, kotlin/Boolean) // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
+
+        final val branch // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.branch|{}branch[0]
+            final fun <get-branch>(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.branch.<get-branch>|<get-branch>(){}[0]
+        final val isRemote // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.isRemote|{}isRemote[0]
+            final fun <get-isRemote>(): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.isRemote.<get-isRemote>|<get-isRemote>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Boolean = ...): com.isycat.ditto.github.ui/GitDialogState.DirtySwitch // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.copy|copy(kotlin.String;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DirtySwitch.toString|toString(){}[0]
+    }
+
+    final class DiscardConfirm : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm|null[0]
+        constructor <init>(com.isycat.ditto.github.ui/GitItem, com.isycat.ditto.github/GitChange) // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.<init>|<init>(com.isycat.ditto.github.ui.GitItem;com.isycat.ditto.github.GitChange){}[0]
+
+        final val change // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.change|{}change[0]
+            final fun <get-change>(): com.isycat.ditto.github/GitChange // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.change.<get-change>|<get-change>(){}[0]
+        final val item // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.item|{}item[0]
+            final fun <get-item>(): com.isycat.ditto.github.ui/GitItem // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.item.<get-item>|<get-item>(){}[0]
+
+        final fun component1(): com.isycat.ditto.github.ui/GitItem // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.component1|component1(){}[0]
+        final fun component2(): com.isycat.ditto.github/GitChange // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.component2|component2(){}[0]
+        final fun copy(com.isycat.ditto.github.ui/GitItem = ..., com.isycat.ditto.github/GitChange = ...): com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.copy|copy(com.isycat.ditto.github.ui.GitItem;com.isycat.ditto.github.GitChange){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.DiscardConfirm.toString|toString(){}[0]
+    }
+
+    final class Disconnect : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.Disconnect|null[0]
+        constructor <init>(kotlin/String, kotlin/Int) // com.isycat.ditto.github.ui/GitDialogState.Disconnect.<init>|<init>(kotlin.String;kotlin.Int){}[0]
+
+        final val repository // com.isycat.ditto.github.ui/GitDialogState.Disconnect.repository|{}repository[0]
+            final fun <get-repository>(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.Disconnect.repository.<get-repository>|<get-repository>(){}[0]
+        final val uncommitted // com.isycat.ditto.github.ui/GitDialogState.Disconnect.uncommitted|{}uncommitted[0]
+            final fun <get-uncommitted>(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.Disconnect.uncommitted.<get-uncommitted>|<get-uncommitted>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.Disconnect.component1|component1(){}[0]
+        final fun component2(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.Disconnect.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Int = ...): com.isycat.ditto.github.ui/GitDialogState.Disconnect // com.isycat.ditto.github.ui/GitDialogState.Disconnect.copy|copy(kotlin.String;kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.Disconnect.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.Disconnect.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.Disconnect.toString|toString(){}[0]
+    }
+
+    final class NewBranch : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.NewBranch|null[0]
+        constructor <init>(kotlin/String?) // com.isycat.ditto.github.ui/GitDialogState.NewBranch.<init>|<init>(kotlin.String?){}[0]
+
+        final val startPoint // com.isycat.ditto.github.ui/GitDialogState.NewBranch.startPoint|{}startPoint[0]
+            final fun <get-startPoint>(): kotlin/String? // com.isycat.ditto.github.ui/GitDialogState.NewBranch.startPoint.<get-startPoint>|<get-startPoint>(){}[0]
+
+        final fun component1(): kotlin/String? // com.isycat.ditto.github.ui/GitDialogState.NewBranch.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): com.isycat.ditto.github.ui/GitDialogState.NewBranch // com.isycat.ditto.github.ui/GitDialogState.NewBranch.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.NewBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.NewBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.NewBranch.toString|toString(){}[0]
+    }
+
+    final class NewTag : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.NewTag|null[0]
+        constructor <init>(kotlin/String?) // com.isycat.ditto.github.ui/GitDialogState.NewTag.<init>|<init>(kotlin.String?){}[0]
+
+        final val target // com.isycat.ditto.github.ui/GitDialogState.NewTag.target|{}target[0]
+            final fun <get-target>(): kotlin/String? // com.isycat.ditto.github.ui/GitDialogState.NewTag.target.<get-target>|<get-target>(){}[0]
+
+        final fun component1(): kotlin/String? // com.isycat.ditto.github.ui/GitDialogState.NewTag.component1|component1(){}[0]
+        final fun copy(kotlin/String? = ...): com.isycat.ditto.github.ui/GitDialogState.NewTag // com.isycat.ditto.github.ui/GitDialogState.NewTag.copy|copy(kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.NewTag.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.NewTag.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.NewTag.toString|toString(){}[0]
+    }
+
+    final class RenameBranch : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.RenameBranch|null[0]
+        constructor <init>(kotlin/String) // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.<init>|<init>(kotlin.String){}[0]
+
+        final val oldName // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.oldName|{}oldName[0]
+            final fun <get-oldName>(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.oldName.<get-oldName>|<get-oldName>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.isycat.ditto.github.ui/GitDialogState.RenameBranch // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.RenameBranch.toString|toString(){}[0]
+    }
+
+    final class RevertConfirm : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm|null[0]
+        constructor <init>(com.isycat.ditto.github/GitCommit) // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.<init>|<init>(com.isycat.ditto.github.GitCommit){}[0]
+
+        final val commit // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.commit|{}commit[0]
+            final fun <get-commit>(): com.isycat.ditto.github/GitCommit // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.commit.<get-commit>|<get-commit>(){}[0]
+
+        final fun component1(): com.isycat.ditto.github/GitCommit // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.component1|component1(){}[0]
+        final fun copy(com.isycat.ditto.github/GitCommit = ...): com.isycat.ditto.github.ui/GitDialogState.RevertConfirm // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.copy|copy(com.isycat.ditto.github.GitCommit){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.RevertConfirm.toString|toString(){}[0]
+    }
+
+    final class SignIn : com.isycat.ditto.github.ui/GitDialogState { // com.isycat.ditto.github.ui/GitDialogState.SignIn|null[0]
+        constructor <init>(kotlin/String, kotlin/Function0<kotlin/Unit>) // com.isycat.ditto.github.ui/GitDialogState.SignIn.<init>|<init>(kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
+
+        final val again // com.isycat.ditto.github.ui/GitDialogState.SignIn.again|{}again[0]
+            final fun <get-again>(): kotlin/Function0<kotlin/Unit> // com.isycat.ditto.github.ui/GitDialogState.SignIn.again.<get-again>|<get-again>(){}[0]
+        final val repoRoot // com.isycat.ditto.github.ui/GitDialogState.SignIn.repoRoot|{}repoRoot[0]
+            final fun <get-repoRoot>(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.SignIn.repoRoot.<get-repoRoot>|<get-repoRoot>(){}[0]
+
+        final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.SignIn.component1|component1(){}[0]
+        final fun component2(): kotlin/Function0<kotlin/Unit> // com.isycat.ditto.github.ui/GitDialogState.SignIn.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Function0<kotlin/Unit> = ...): com.isycat.ditto.github.ui/GitDialogState.SignIn // com.isycat.ditto.github.ui/GitDialogState.SignIn.copy|copy(kotlin.String;kotlin.Function0<kotlin.Unit>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitDialogState.SignIn.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitDialogState.SignIn.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitDialogState.SignIn.toString|toString(){}[0]
+    }
+}
+
+final class com.isycat.ditto.github.ui/GitController { // com.isycat.ditto.github.ui/GitController|null[0]
+    constructor <init>(com.isycat.ditto.github.ui/GitProgram, com.isycat.ditto.github/GitBackend?, com.isycat.ditto.github/GitHub? = ..., kotlin/String = ...) // com.isycat.ditto.github.ui/GitController.<init>|<init>(com.isycat.ditto.github.ui.GitProgram;com.isycat.ditto.github.GitBackend?;com.isycat.ditto.github.GitHub?;kotlin.String){}[0]
+
+    final val gitHub // com.isycat.ditto.github.ui/GitController.gitHub|{}gitHub[0]
+        final fun <get-gitHub>(): com.isycat.ditto.github/GitHub? // com.isycat.ditto.github.ui/GitController.gitHub.<get-gitHub>|<get-gitHub>(){}[0]
+    final val program // com.isycat.ditto.github.ui/GitController.program|{}program[0]
+        final fun <get-program>(): com.isycat.ditto.github.ui/GitProgram // com.isycat.ditto.github.ui/GitController.program.<get-program>|<get-program>(){}[0]
+
+    final var busy // com.isycat.ditto.github.ui/GitController.busy|{}busy[0]
+        final fun <get-busy>(): kotlin/Boolean // com.isycat.ditto.github.ui/GitController.busy.<get-busy>|<get-busy>(){}[0]
+    final var commitDraft // com.isycat.ditto.github.ui/GitController.commitDraft|{}commitDraft[0]
+        final fun <get-commitDraft>(): kotlin/String // com.isycat.ditto.github.ui/GitController.commitDraft.<get-commitDraft>|<get-commitDraft>(){}[0]
+        final fun <set-commitDraft>(kotlin/String) // com.isycat.ditto.github.ui/GitController.commitDraft.<set-commitDraft>|<set-commitDraft>(kotlin.String){}[0]
+    final var commitPage // com.isycat.ditto.github.ui/GitController.commitPage|{}commitPage[0]
+        final fun <get-commitPage>(): kotlin/Int // com.isycat.ditto.github.ui/GitController.commitPage.<get-commitPage>|<get-commitPage>(){}[0]
+    final var expandedCommitFile // com.isycat.ditto.github.ui/GitController.expandedCommitFile|{}expandedCommitFile[0]
+        final fun <get-expandedCommitFile>(): kotlin/Pair<kotlin/String, kotlin/String>? // com.isycat.ditto.github.ui/GitController.expandedCommitFile.<get-expandedCommitFile>|<get-expandedCommitFile>(){}[0]
+    final var expandedDiffPath // com.isycat.ditto.github.ui/GitController.expandedDiffPath|{}expandedDiffPath[0]
+        final fun <get-expandedDiffPath>(): kotlin/String? // com.isycat.ditto.github.ui/GitController.expandedDiffPath.<get-expandedDiffPath>|<get-expandedDiffPath>(){}[0]
+    final var gitHubOffered // com.isycat.ditto.github.ui/GitController.gitHubOffered|{}gitHubOffered[0]
+        final fun <get-gitHubOffered>(): kotlin/Boolean // com.isycat.ditto.github.ui/GitController.gitHubOffered.<get-gitHubOffered>|<get-gitHubOffered>(){}[0]
+    final var pendingDialog // com.isycat.ditto.github.ui/GitController.pendingDialog|{}pendingDialog[0]
+        final fun <get-pendingDialog>(): com.isycat.ditto.github.ui/GitDialogState? // com.isycat.ditto.github.ui/GitController.pendingDialog.<get-pendingDialog>|<get-pendingDialog>(){}[0]
+        final fun <set-pendingDialog>(com.isycat.ditto.github.ui/GitDialogState?) // com.isycat.ditto.github.ui/GitController.pendingDialog.<set-pendingDialog>|<set-pendingDialog>(com.isycat.ditto.github.ui.GitDialogState?){}[0]
+    final var problem // com.isycat.ditto.github.ui/GitController.problem|{}problem[0]
+        final fun <get-problem>(): kotlin/String? // com.isycat.ditto.github.ui/GitController.problem.<get-problem>|<get-problem>(){}[0]
+        final fun <set-problem>(kotlin/String?) // com.isycat.ditto.github.ui/GitController.problem.<set-problem>|<set-problem>(kotlin.String?){}[0]
+    final var selectedCommitHash // com.isycat.ditto.github.ui/GitController.selectedCommitHash|{}selectedCommitHash[0]
+        final fun <get-selectedCommitHash>(): kotlin/String? // com.isycat.ditto.github.ui/GitController.selectedCommitHash.<get-selectedCommitHash>|<get-selectedCommitHash>(){}[0]
+    final var selectedTab // com.isycat.ditto.github.ui/GitController.selectedTab|{}selectedTab[0]
+        final fun <get-selectedTab>(): com.isycat.ditto.github.ui/GitTab // com.isycat.ditto.github.ui/GitController.selectedTab.<get-selectedTab>|<get-selectedTab>(){}[0]
+        final fun <set-selectedTab>(com.isycat.ditto.github.ui/GitTab) // com.isycat.ditto.github.ui/GitController.selectedTab.<set-selectedTab>|<set-selectedTab>(com.isycat.ditto.github.ui.GitTab){}[0]
+    final var snapshot // com.isycat.ditto.github.ui/GitController.snapshot|{}snapshot[0]
+        final fun <get-snapshot>(): com.isycat.ditto.github/GitRepoSnapshot? // com.isycat.ditto.github.ui/GitController.snapshot.<get-snapshot>|<get-snapshot>(){}[0]
+
+    final fun onProjectSaved(kotlin/String) // com.isycat.ditto.github.ui/GitController.onProjectSaved|onProjectSaved(kotlin.String){}[0]
+    final fun projectInFront(): com.isycat.ditto.github.ui/GitProject? // com.isycat.ditto.github.ui/GitController.projectInFront|projectInFront(){}[0]
+    final fun projectOf(com.isycat.ditto.github.ui/GitDocument?): com.isycat.ditto.github.ui/GitProject? // com.isycat.ditto.github.ui/GitController.projectOf|projectOf(com.isycat.ditto.github.ui.GitDocument?){}[0]
+    final fun requestRefresh() // com.isycat.ditto.github.ui/GitController.requestRefresh|requestRefresh(){}[0]
+    final suspend fun serve() // com.isycat.ditto.github.ui/GitController.serve|serve(){}[0]
+    final suspend fun syncNow(com.isycat.ditto.github.ui/GitDocument? = ...) // com.isycat.ditto.github.ui/GitController.syncNow|syncNow(com.isycat.ditto.github.ui.GitDocument?){}[0]
+
+    final object Companion // com.isycat.ditto.github.ui/GitController.Companion|null[0]
+}
+
+final class com.isycat.ditto.github.ui/GitExtension : com.isycat.editormodule.extension/EditorExtension { // com.isycat.ditto.github.ui/GitExtension|null[0]
+    constructor <init>(com.isycat.ditto.github.ui/GitController, kotlin/String) // com.isycat.ditto.github.ui/GitExtension.<init>|<init>(com.isycat.ditto.github.ui.GitController;kotlin.String){}[0]
+
+    final val apiVersion // com.isycat.ditto.github.ui/GitExtension.apiVersion|{}apiVersion[0]
+        final fun <get-apiVersion>(): kotlin/String // com.isycat.ditto.github.ui/GitExtension.apiVersion.<get-apiVersion>|<get-apiVersion>(){}[0]
+    final val id // com.isycat.ditto.github.ui/GitExtension.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.isycat.ditto.github.ui/GitExtension.id.<get-id>|<get-id>(){}[0]
+    final val name // com.isycat.ditto.github.ui/GitExtension.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github.ui/GitExtension.name.<get-name>|<get-name>(){}[0]
+
+    final fun install(com.isycat.editormodule.extension/EditorExtensionHost) // com.isycat.ditto.github.ui/GitExtension.install|install(com.isycat.editormodule.extension.EditorExtensionHost){}[0]
+}
+
+final class com.isycat.ditto.github.ui/GitHubAction { // com.isycat.ditto.github.ui/GitHubAction|null[0]
+    final val icon // com.isycat.ditto.github.ui/GitHubAction.icon|{}icon[0]
+        final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.ditto.github.ui/GitHubAction.icon.<get-icon>|<get-icon>(){}[0]
+    final val title // com.isycat.ditto.github.ui/GitHubAction.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.isycat.ditto.github.ui/GitHubAction.title.<get-title>|<get-title>(){}[0]
+
+    final fun available(com.isycat.ditto.github.ui/GitController): kotlin/Boolean // com.isycat.ditto.github.ui/GitHubAction.available|available(com.isycat.ditto.github.ui.GitController){}[0]
+    final fun run(com.isycat.ditto.github.ui/GitController) // com.isycat.ditto.github.ui/GitHubAction.run|run(com.isycat.ditto.github.ui.GitController){}[0]
+}
+
+final class com.isycat.ditto.github.ui/GitItem { // com.isycat.ditto.github.ui/GitItem|null[0]
+    constructor <init>(kotlin/String, kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Any? = ...) // com.isycat.ditto.github.ui/GitItem.<init>|<init>(kotlin.String;kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Any?){}[0]
+
+    final val about // com.isycat.ditto.github.ui/GitItem.about|{}about[0]
+        final fun <get-about>(): kotlin/String // com.isycat.ditto.github.ui/GitItem.about.<get-about>|<get-about>(){}[0]
+    final val icon // com.isycat.ditto.github.ui/GitItem.icon|{}icon[0]
+        final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.ditto.github.ui/GitItem.icon.<get-icon>|<get-icon>(){}[0]
+    final val name // com.isycat.ditto.github.ui/GitItem.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github.ui/GitItem.name.<get-name>|<get-name>(){}[0]
+    final val what // com.isycat.ditto.github.ui/GitItem.what|{}what[0]
+        final fun <get-what>(): kotlin/Any? // com.isycat.ditto.github.ui/GitItem.what.<get-what>|<get-what>(){}[0]
+}
+
+final class com.isycat.ditto.github.ui/GitProject { // com.isycat.ditto.github.ui/GitProject|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String) // com.isycat.ditto.github.ui/GitProject.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val projectDir // com.isycat.ditto.github.ui/GitProject.projectDir|{}projectDir[0]
+        final fun <get-projectDir>(): kotlin/String // com.isycat.ditto.github.ui/GitProject.projectDir.<get-projectDir>|<get-projectDir>(){}[0]
+    final val repoRoot // com.isycat.ditto.github.ui/GitProject.repoRoot|{}repoRoot[0]
+        final fun <get-repoRoot>(): kotlin/String // com.isycat.ditto.github.ui/GitProject.repoRoot.<get-repoRoot>|<get-repoRoot>(){}[0]
+    final val rootFile // com.isycat.ditto.github.ui/GitProject.rootFile|{}rootFile[0]
+        final fun <get-rootFile>(): kotlin/String // com.isycat.ditto.github.ui/GitProject.rootFile.<get-rootFile>|<get-rootFile>(){}[0]
+    final val rootFileName // com.isycat.ditto.github.ui/GitProject.rootFileName|{}rootFileName[0]
+        final fun <get-rootFileName>(): kotlin/String // com.isycat.ditto.github.ui/GitProject.rootFileName.<get-rootFileName>|<get-rootFileName>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitProject.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.isycat.ditto.github.ui/GitProject.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.isycat.ditto.github.ui/GitProject.component3|component3(){}[0]
+    final fun component4(): kotlin/String // com.isycat.ditto.github.ui/GitProject.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): com.isycat.ditto.github.ui/GitProject // com.isycat.ditto.github.ui/GitProject.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitProject.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitProject.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitProject.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github.ui/GitSaveFailed : kotlin/Exception { // com.isycat.ditto.github.ui/GitSaveFailed|null[0]
+    constructor <init>(kotlin/String, kotlin/Throwable? = ...) // com.isycat.ditto.github.ui/GitSaveFailed.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
+}
+
+final class com.isycat.ditto.github.ui/GitValueChange { // com.isycat.ditto.github.ui/GitValueChange|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/String?) // com.isycat.ditto.github.ui/GitValueChange.<init>|<init>(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+
+    final val after // com.isycat.ditto.github.ui/GitValueChange.after|{}after[0]
+        final fun <get-after>(): kotlin/String? // com.isycat.ditto.github.ui/GitValueChange.after.<get-after>|<get-after>(){}[0]
+    final val before // com.isycat.ditto.github.ui/GitValueChange.before|{}before[0]
+        final fun <get-before>(): kotlin/String? // com.isycat.ditto.github.ui/GitValueChange.before.<get-before>|<get-before>(){}[0]
+    final val name // com.isycat.ditto.github.ui/GitValueChange.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.isycat.ditto.github.ui/GitValueChange.name.<get-name>|<get-name>(){}[0]
+
+    final fun component1(): kotlin/String // com.isycat.ditto.github.ui/GitValueChange.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // com.isycat.ditto.github.ui/GitValueChange.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // com.isycat.ditto.github.ui/GitValueChange.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ...): com.isycat.ditto.github.ui/GitValueChange // com.isycat.ditto.github.ui/GitValueChange.copy|copy(kotlin.String;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.isycat.ditto.github.ui/GitValueChange.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.isycat.ditto.github.ui/GitValueChange.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.isycat.ditto.github.ui/GitValueChange.toString|toString(){}[0]
+}
+
+final class com.isycat.ditto.github.ui/SavedInPage { // com.isycat.ditto.github.ui/SavedInPage|null[0]
+    constructor <init>(com.isycat.ditto.github.ui/GitController) // com.isycat.ditto.github.ui/SavedInPage.<init>|<init>(com.isycat.ditto.github.ui.GitController){}[0]
+
+    final suspend fun asFile(com.isycat.ditto.github.ui/GitDocument, kotlin/Boolean, kotlin/String): kotlin/Boolean // com.isycat.ditto.github.ui/SavedInPage.asFile|asFile(com.isycat.ditto.github.ui.GitDocument;kotlin.Boolean;kotlin.String){}[0]
+}
+
+final object com.isycat.ditto.github.ui/GitHubActions { // com.isycat.ditto.github.ui/GitHubActions|null[0]
+    final val Connect // com.isycat.ditto.github.ui/GitHubActions.Connect|{}Connect[0]
+        final fun <get-Connect>(): com.isycat.ditto.github.ui/GitHubAction // com.isycat.ditto.github.ui/GitHubActions.Connect.<get-Connect>|<get-Connect>(){}[0]
+    final val Disconnect // com.isycat.ditto.github.ui/GitHubActions.Disconnect|{}Disconnect[0]
+        final fun <get-Disconnect>(): com.isycat.ditto.github.ui/GitHubAction // com.isycat.ditto.github.ui/GitHubActions.Disconnect.<get-Disconnect>|<get-Disconnect>(){}[0]
+    final val Open // com.isycat.ditto.github.ui/GitHubActions.Open|{}Open[0]
+        final fun <get-Open>(): com.isycat.ditto.github.ui/GitHubAction // com.isycat.ditto.github.ui/GitHubActions.Open.<get-Open>|<get-Open>(){}[0]
+}
+
+final object com.isycat.ditto.github.ui/GitHubWords { // com.isycat.ditto.github.ui/GitHubWords|null[0]
+    final val files // com.isycat.ditto.github.ui/GitHubWords.files|{}files[0]
+        final fun <get-files>(): kotlin.collections/Map<kotlin/String, kotlin/String> // com.isycat.ditto.github.ui/GitHubWords.files.<get-files>|<get-files>(){}[0]
+}
+
+final const val com.isycat.ditto.github.ui/GITHUB_DIALOG // com.isycat.ditto.github.ui/GITHUB_DIALOG|{}GITHUB_DIALOG[0]
+    final fun <get-GITHUB_DIALOG>(): kotlin/String // com.isycat.ditto.github.ui/GITHUB_DIALOG.<get-GITHUB_DIALOG>|<get-GITHUB_DIALOG>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_BRANCH_LIST // com.isycat.ditto.github.ui/GIT_BRANCH_LIST|{}GIT_BRANCH_LIST[0]
+    final fun <get-GIT_BRANCH_LIST>(): kotlin/String // com.isycat.ditto.github.ui/GIT_BRANCH_LIST.<get-GIT_BRANCH_LIST>|<get-GIT_BRANCH_LIST>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_CHANGE_ROW // com.isycat.ditto.github.ui/GIT_CHANGE_ROW|{}GIT_CHANGE_ROW[0]
+    final fun <get-GIT_CHANGE_ROW>(): kotlin/String // com.isycat.ditto.github.ui/GIT_CHANGE_ROW.<get-GIT_CHANGE_ROW>|<get-GIT_CHANGE_ROW>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_COMMIT_BUTTON // com.isycat.ditto.github.ui/GIT_COMMIT_BUTTON|{}GIT_COMMIT_BUTTON[0]
+    final fun <get-GIT_COMMIT_BUTTON>(): kotlin/String // com.isycat.ditto.github.ui/GIT_COMMIT_BUTTON.<get-GIT_COMMIT_BUTTON>|<get-GIT_COMMIT_BUTTON>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_COMMIT_DETAIL // com.isycat.ditto.github.ui/GIT_COMMIT_DETAIL|{}GIT_COMMIT_DETAIL[0]
+    final fun <get-GIT_COMMIT_DETAIL>(): kotlin/String // com.isycat.ditto.github.ui/GIT_COMMIT_DETAIL.<get-GIT_COMMIT_DETAIL>|<get-GIT_COMMIT_DETAIL>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_COMMIT_FIELD // com.isycat.ditto.github.ui/GIT_COMMIT_FIELD|{}GIT_COMMIT_FIELD[0]
+    final fun <get-GIT_COMMIT_FIELD>(): kotlin/String // com.isycat.ditto.github.ui/GIT_COMMIT_FIELD.<get-GIT_COMMIT_FIELD>|<get-GIT_COMMIT_FIELD>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_COMMIT_ROW // com.isycat.ditto.github.ui/GIT_COMMIT_ROW|{}GIT_COMMIT_ROW[0]
+    final fun <get-GIT_COMMIT_ROW>(): kotlin/String // com.isycat.ditto.github.ui/GIT_COMMIT_ROW.<get-GIT_COMMIT_ROW>|<get-GIT_COMMIT_ROW>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_CONFLICT_ROW // com.isycat.ditto.github.ui/GIT_CONFLICT_ROW|{}GIT_CONFLICT_ROW[0]
+    final fun <get-GIT_CONFLICT_ROW>(): kotlin/String // com.isycat.ditto.github.ui/GIT_CONFLICT_ROW.<get-GIT_CONFLICT_ROW>|<get-GIT_CONFLICT_ROW>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_DIALOG // com.isycat.ditto.github.ui/GIT_DIALOG|{}GIT_DIALOG[0]
+    final fun <get-GIT_DIALOG>(): kotlin/String // com.isycat.ditto.github.ui/GIT_DIALOG.<get-GIT_DIALOG>|<get-GIT_DIALOG>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_DIFF_BOX // com.isycat.ditto.github.ui/GIT_DIFF_BOX|{}GIT_DIFF_BOX[0]
+    final fun <get-GIT_DIFF_BOX>(): kotlin/String // com.isycat.ditto.github.ui/GIT_DIFF_BOX.<get-GIT_DIFF_BOX>|<get-GIT_DIFF_BOX>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_LOAD_MORE // com.isycat.ditto.github.ui/GIT_LOAD_MORE|{}GIT_LOAD_MORE[0]
+    final fun <get-GIT_LOAD_MORE>(): kotlin/String // com.isycat.ditto.github.ui/GIT_LOAD_MORE.<get-GIT_LOAD_MORE>|<get-GIT_LOAD_MORE>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_PANEL_CONTENT // com.isycat.ditto.github.ui/GIT_PANEL_CONTENT|{}GIT_PANEL_CONTENT[0]
+    final fun <get-GIT_PANEL_CONTENT>(): kotlin/String // com.isycat.ditto.github.ui/GIT_PANEL_CONTENT.<get-GIT_PANEL_CONTENT>|<get-GIT_PANEL_CONTENT>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_TABS // com.isycat.ditto.github.ui/GIT_TABS|{}GIT_TABS[0]
+    final fun <get-GIT_TABS>(): kotlin/String // com.isycat.ditto.github.ui/GIT_TABS.<get-GIT_TABS>|<get-GIT_TABS>(){}[0]
+final const val com.isycat.ditto.github.ui/GIT_UNSAVED_BANNER // com.isycat.ditto.github.ui/GIT_UNSAVED_BANNER|{}GIT_UNSAVED_BANNER[0]
+    final fun <get-GIT_UNSAVED_BANNER>(): kotlin/String // com.isycat.ditto.github.ui/GIT_UNSAVED_BANNER.<get-GIT_UNSAVED_BANNER>|<get-GIT_UNSAVED_BANNER>(){}[0]
+final const val com.isycat.ditto.github.ui/SAVE_TYPE // com.isycat.ditto.github.ui/SAVE_TYPE|{}SAVE_TYPE[0]
+    final fun <get-SAVE_TYPE>(): kotlin/String // com.isycat.ditto.github.ui/SAVE_TYPE.<get-SAVE_TYPE>|<get-SAVE_TYPE>(){}[0]
+
+final val com.isycat.ditto.github.ui/GIT_PANEL_TITLE // com.isycat.ditto.github.ui/GIT_PANEL_TITLE|{}GIT_PANEL_TITLE[0]
+    final fun <get-GIT_PANEL_TITLE>(): kotlin/String // com.isycat.ditto.github.ui/GIT_PANEL_TITLE.<get-GIT_PANEL_TITLE>|<get-GIT_PANEL_TITLE>(){}[0]
+final val com.isycat.ditto.github.ui/GitPanelIcon // com.isycat.ditto.github.ui/GitPanelIcon|{}GitPanelIcon[0]
+    final fun <get-GitPanelIcon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.ditto.github.ui/GitPanelIcon.<get-GitPanelIcon>|<get-GitPanelIcon>(){}[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController$stableprop|#static{}com_isycat_ditto_github_ui_GitController$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_Found$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_Found$stableprop|#static{}com_isycat_ditto_github_ui_GitController_RepoLookup_Found$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_None$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_None$stableprop|#static{}com_isycat_ditto_github_ui_GitController_RepoLookup_None$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_AddRemote$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_AddRemote$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_AddRemote$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteBranch$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteBranch$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_DeleteBranch$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteTag$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteTag$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_DeleteTag$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DirtySwitch$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DirtySwitch$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_DirtySwitch$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DiscardConfirm$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DiscardConfirm$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_DiscardConfirm$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_Disconnect$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_Disconnect$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_Disconnect$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewBranch$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewBranch$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_NewBranch$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewTag$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewTag$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_NewTag$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RenameBranch$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RenameBranch$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_RenameBranch$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RevertConfirm$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RevertConfirm$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_RevertConfirm$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_SignIn$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_SignIn$stableprop|#static{}com_isycat_ditto_github_ui_GitDialogState_SignIn$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitExtension$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitExtension$stableprop|#static{}com_isycat_ditto_github_ui_GitExtension$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubAction$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubAction$stableprop|#static{}com_isycat_ditto_github_ui_GitHubAction$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubActions$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubActions$stableprop|#static{}com_isycat_ditto_github_ui_GitHubActions$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Choosing$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Choosing$stableprop|#static{}com_isycat_ditto_github_ui_GitHubConnecting_Step_Choosing$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Directory$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Directory$stableprop|#static{}com_isycat_ditto_github_ui_GitHubConnecting_Step_Directory$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Projects$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Projects$stableprop|#static{}com_isycat_ditto_github_ui_GitHubConnecting_Step_Projects$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Repositories$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Repositories$stableprop|#static{}com_isycat_ditto_github_ui_GitHubConnecting_Step_Repositories$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Start$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Start$stableprop|#static{}com_isycat_ditto_github_ui_GitHubConnecting_Step_Start$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Waiting$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Waiting$stableprop|#static{}com_isycat_ditto_github_ui_GitHubConnecting_Step_Waiting$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubWords$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubWords$stableprop|#static{}com_isycat_ditto_github_ui_GitHubWords$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitItem$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitItem$stableprop|#static{}com_isycat_ditto_github_ui_GitItem$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitProject$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitProject$stableprop|#static{}com_isycat_ditto_github_ui_GitProject$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitSaveFailed$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitSaveFailed$stableprop|#static{}com_isycat_ditto_github_ui_GitSaveFailed$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitValueChange$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitValueChange$stableprop|#static{}com_isycat_ditto_github_ui_GitValueChange$stableprop[0]
+final val com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_SavedInPage$stableprop // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_SavedInPage$stableprop|#static{}com_isycat_ditto_github_ui_SavedInPage$stableprop[0]
+
+final fun (androidx.compose.foundation.layout/ColumnScope).com.isycat.ditto.github.ui/GitPanelContent(com.isycat.ditto.github.ui/GitController, com.isycat.ditto.github.ui/GitDocument, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.ditto.github.ui/GitPanelContent|GitPanelContent@androidx.compose.foundation.layout.ColumnScope(com.isycat.ditto.github.ui.GitController;com.isycat.ditto.github.ui.GitDocument;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/commitStaged(kotlin/String = ...) // com.isycat.ditto.github.ui/commitStaged|commitStaged@com.isycat.ditto.github.ui.GitController(kotlin.String){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/confirmDirtySwitch(kotlin/String, kotlin/Boolean, com.isycat.ditto.github.ui/DirtySwitchChoice) // com.isycat.ditto.github.ui/confirmDirtySwitch|confirmDirtySwitch@com.isycat.ditto.github.ui.GitController(kotlin.String;kotlin.Boolean;com.isycat.ditto.github.ui.DirtySwitchChoice){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/performOp(com.isycat.ditto.github/GitOp, kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit> = ...) // com.isycat.ditto.github.ui/performOp|performOp@com.isycat.ditto.github.ui.GitController(com.isycat.ditto.github.GitOp;kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/requestSwitchBranch(kotlin/String, kotlin/Boolean = ...) // com.isycat.ditto.github.ui/requestSwitchBranch|requestSwitchBranch@com.isycat.ditto.github.ui.GitController(kotlin.String;kotlin.Boolean){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/saveAndCommit(com.isycat.ditto.github.ui/GitDocument) // com.isycat.ditto.github.ui/saveAndCommit|saveAndCommit@com.isycat.ditto.github.ui.GitController(com.isycat.ditto.github.ui.GitDocument){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/saveRemote(kotlin/String) // com.isycat.ditto.github.ui/saveRemote|saveRemote@com.isycat.ditto.github.ui.GitController(kotlin.String){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/stageAllChanges(kotlin/Boolean) // com.isycat.ditto.github.ui/stageAllChanges|stageAllChanges@com.isycat.ditto.github.ui.GitController(kotlin.Boolean){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/toggleChangeDiff(com.isycat.ditto.github/GitChange) // com.isycat.ditto.github.ui/toggleChangeDiff|toggleChangeDiff@com.isycat.ditto.github.ui.GitController(com.isycat.ditto.github.GitChange){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/toggleCommit(kotlin/String) // com.isycat.ditto.github.ui/toggleCommit|toggleCommit@com.isycat.ditto.github.ui.GitController(kotlin.String){}[0]
+final fun (com.isycat.ditto.github.ui/GitController).com.isycat.ditto.github.ui/toggleCommitFileDiff(com.isycat.ditto.github/GitCommit, com.isycat.ditto.github/GitCommitFile) // com.isycat.ditto.github.ui/toggleCommitFileDiff|toggleCommitFileDiff@com.isycat.ditto.github.ui.GitController(com.isycat.ditto.github.GitCommit;com.isycat.ditto.github.GitCommitFile){}[0]
+final fun com.isycat.ditto.github.ui/GitLayer(com.isycat.ditto.github.ui/GitController, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.ditto.github.ui/GitLayer|GitLayer(com.isycat.ditto.github.ui.GitController;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.ditto.github.ui/GitPanelMark(com.isycat.ditto.github.ui/GitController, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.ditto.github.ui/GitPanelMark|GitPanelMark(com.isycat.ditto.github.ui.GitController;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController$stableprop_getter|com_isycat_ditto_github_ui_GitController$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_Found$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_Found$stableprop_getter|com_isycat_ditto_github_ui_GitController_RepoLookup_Found$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_None$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitController_RepoLookup_None$stableprop_getter|com_isycat_ditto_github_ui_GitController_RepoLookup_None$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_AddRemote$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_AddRemote$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_AddRemote$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteBranch$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteBranch$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_DeleteBranch$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteTag$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DeleteTag$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_DeleteTag$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DirtySwitch$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DirtySwitch$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_DirtySwitch$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DiscardConfirm$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_DiscardConfirm$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_DiscardConfirm$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_Disconnect$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_Disconnect$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_Disconnect$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewBranch$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewBranch$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_NewBranch$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewTag$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_NewTag$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_NewTag$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RenameBranch$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RenameBranch$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_RenameBranch$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RevertConfirm$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_RevertConfirm$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_RevertConfirm$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_SignIn$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitDialogState_SignIn$stableprop_getter|com_isycat_ditto_github_ui_GitDialogState_SignIn$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitExtension$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitExtension$stableprop_getter|com_isycat_ditto_github_ui_GitExtension$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubAction$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubAction$stableprop_getter|com_isycat_ditto_github_ui_GitHubAction$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubActions$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubActions$stableprop_getter|com_isycat_ditto_github_ui_GitHubActions$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Choosing$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Choosing$stableprop_getter|com_isycat_ditto_github_ui_GitHubConnecting_Step_Choosing$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Directory$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Directory$stableprop_getter|com_isycat_ditto_github_ui_GitHubConnecting_Step_Directory$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Projects$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Projects$stableprop_getter|com_isycat_ditto_github_ui_GitHubConnecting_Step_Projects$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Repositories$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Repositories$stableprop_getter|com_isycat_ditto_github_ui_GitHubConnecting_Step_Repositories$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Start$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Start$stableprop_getter|com_isycat_ditto_github_ui_GitHubConnecting_Step_Start$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Waiting$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubConnecting_Step_Waiting$stableprop_getter|com_isycat_ditto_github_ui_GitHubConnecting_Step_Waiting$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubWords$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitHubWords$stableprop_getter|com_isycat_ditto_github_ui_GitHubWords$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitItem$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitItem$stableprop_getter|com_isycat_ditto_github_ui_GitItem$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitProject$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitProject$stableprop_getter|com_isycat_ditto_github_ui_GitProject$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitSaveFailed$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitSaveFailed$stableprop_getter|com_isycat_ditto_github_ui_GitSaveFailed$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitValueChange$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_GitValueChange$stableprop_getter|com_isycat_ditto_github_ui_GitValueChange$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_SavedInPage$stableprop_getter(): kotlin/Int // com.isycat.ditto.github.ui/com_isycat_ditto_github_ui_SavedInPage$stableprop_getter|com_isycat_ditto_github_ui_SavedInPage$stableprop_getter(){}[0]
+final fun com.isycat.ditto.github.ui/whyNotConnected(com.isycat.ditto.github/NotConnected, kotlin/String): kotlin/String // com.isycat.ditto.github.ui/whyNotConnected|whyNotConnected(com.isycat.ditto.github.NotConnected;kotlin.String){}[0]
+final fun com.isycat.ditto.github.ui/whyOnGitHub(com.isycat.ditto.github/GitHubFailure, kotlin/String): kotlin/String // com.isycat.ditto.github.ui/whyOnGitHub|whyOnGitHub(com.isycat.ditto.github.GitHubFailure;kotlin.String){}[0]
