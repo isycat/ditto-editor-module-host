@@ -16,6 +16,7 @@ import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
+import platform.Foundation.setHTTPShouldHandleCookies
 import platform.Foundation.setValue
 import platform.darwin.DISPATCH_TIME_FOREVER
 import platform.darwin.dispatch_semaphore_create
@@ -55,12 +56,22 @@ actual object Web {
         request.setHTTPMethod("POST")
         request.setValue(contentType, forHTTPHeaderField = "Content-Type")
         request.setValue("application/json", forHTTPHeaderField = "Accept")
-        val payload = if (body.isNotEmpty()) {
-            body.usePinned { NSData.create(bytes = it.addressOf(0), length = body.size.toULong()) }
-        } else {
-            NSData()
-        }
-        request.setHTTPBody(payload)
+        request.setHTTPBody(body.toNSData())
+        return answered(request)
+    }
+
+    actual fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?, timeoutMillis: Int): WebResponse? {
+        val address = NSURL.URLWithString(url) ?: return null
+        val request = NSMutableURLRequest.requestWithURL(address, NSURLRequestReloadIgnoringLocalCacheData, timeoutMillis / 1000.0)
+        request.setHTTPMethod(method)
+        request.setHTTPShouldHandleCookies(false)
+        headers.forEach { (name, value) -> request.setValue(value, forHTTPHeaderField = name) }
+        body?.let { request.setHTTPBody(it.toNSData()) }
+        return answered(request)
+    }
+
+    /** What [request] is answered with, whatever its status; null where nothing answered. */
+    private fun answered(request: NSURLRequest): WebResponse? {
         val done = dispatch_semaphore_create(0)
         var result: WebResponse? = null
         NSURLSession.sharedSession.dataTaskWithRequest(request) { data: NSData?, response, error ->
@@ -73,6 +84,9 @@ actual object Web {
         dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER)
         return result
     }
+
+    private fun ByteArray.toNSData(): NSData =
+        if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
     private fun NSData.toByteArray(): ByteArray {
         val size = length.toInt()

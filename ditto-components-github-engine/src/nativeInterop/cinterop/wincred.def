@@ -1,0 +1,5 @@
+# Windows: the Credential Manager's calls and its CREDENTIALW, which Kotlin/Native's platform.windows has not.
+package = com.isycat.ditto.github.wincred
+headers = windows.h wincred.h
+headerFilter = wincred.h
+linkerOpts = -ladvapi32

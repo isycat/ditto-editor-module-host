@@ -285,3 +285,10 @@ untested editor-module-frame/src/jvmMain/kotlin/com/isycat/editormodule/frame/Jv
 seam native-updates = toolkit-updates/src/linuxX64Main/kotlin/toolkit/updates/System.linux.kt toolkit-updates/src/macosArm64Main/kotlin/toolkit/updates/System.macos.kt toolkit-updates/src/mingwX64Main/kotlin/toolkit/updates/System.mingw.kt
 # Today's date where the person is (Not today's question): each native system's own clock.
 seam native-date = toolkit-app-shell/src/appleMain/kotlin/toolkit/appshell/update/Today.apple.kt toolkit-app-shell/src/linuxMain/kotlin/toolkit/appshell/update/Today.linux.kt toolkit-app-shell/src/mingwMain/kotlin/toolkit/appshell/update/Today.mingw.kt
+
+# Who is signed in to GitHub, kept by each system's own store: the Credential Manager, the keychain, the Secret Service
+# through libsecret; the JVM's half calls all three through JNA. And the port a browser comes back to, each system's sockets
+# (the JVM has its own server).
+seam github-sign-in = ditto-components-github-engine/src/jvmMain/kotlin/com/isycat/ditto/github/SystemCredentials.jvm.kt ditto-components-github-engine/src/mingwMain/kotlin/com/isycat/ditto/github/SystemCredentials.mingw.kt ditto-components-github-engine/src/linuxMain/kotlin/com/isycat/ditto/github/SystemCredentials.linux.kt ditto-components-github-engine/src/appleMain/kotlin/com/isycat/ditto/github/SystemCredentials.apple.kt
+seam github-callback = ditto-components-github-engine/src/mingwMain/kotlin/com/isycat/ditto/github/Loopback.mingw.kt ditto-components-github-engine/src/posixMain/kotlin/com/isycat/ditto/github/Loopback.posix.kt
+covers github-callback linux macos

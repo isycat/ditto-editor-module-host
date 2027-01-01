@@ -30,4 +30,13 @@ actual object Web {
         val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
         WebResponse(response.statusCode(), response.body())
     }.getOrNull()
+
+    actual fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?, timeoutMillis: Int): WebResponse? = runCatching {
+        val request = HttpRequest.newBuilder(URI(url))
+            .timeout(Duration.ofMillis(timeoutMillis.toLong()))
+            .method(method, body?.let(HttpRequest.BodyPublishers::ofByteArray) ?: HttpRequest.BodyPublishers.noBody())
+        headers.forEach(request::header)
+        val response = client.send(request.build(), HttpResponse.BodyHandlers.ofByteArray())
+        WebResponse(response.statusCode(), response.body())
+    }.getOrNull()
 }

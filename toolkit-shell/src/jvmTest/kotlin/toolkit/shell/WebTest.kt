@@ -48,10 +48,15 @@ class WebTest {
             val posted = Web.post("$address/echo", "application/json", """{"ok":true}""".encodeToByteArray())
             kotlin.test.assertEquals(201, posted?.status)
             kotlin.test.assertEquals("""POST:application/json:{"ok":true}""", posted?.body?.decodeToString())
+            val patched = Web.send("PATCH", "$address/echo", mapOf("Content-Type" to "text/plain"), "new".encodeToByteArray())
+            kotlin.test.assertEquals("PATCH:text/plain:new", patched?.body?.decodeToString())
+            kotlin.test.assertEquals("DELETE:null:", Web.send("DELETE", "$address/echo")?.body?.decodeToString())
+            kotlin.test.assertEquals(404, Web.send("GET", "$address/no-such-file.xml")?.status, "a refusal is an answer")
         } finally {
             server.stop(0)
         }
         // Stopped: nothing listens there now.
         assertNull(Web.get("$address/maven-metadata.xml", timeoutMillis = 5_000))
+        assertNull(Web.send("GET", "$address/maven-metadata.xml", timeoutMillis = 5_000))
     }
 }

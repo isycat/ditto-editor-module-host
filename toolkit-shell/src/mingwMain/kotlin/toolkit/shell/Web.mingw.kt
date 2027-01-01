@@ -45,6 +45,10 @@ actual object Web {
     actual fun post(url: String, contentType: String, body: ByteArray, timeoutMillis: Int): WebResponse? =
         send("POST", url, contentType, body, timeoutMillis)
 
+    // A session of its own for each request, as all here have, keeps no cookie, and WinHTTP has no cache.
+    actual fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?, timeoutMillis: Int): WebResponse? =
+        send(method, url, null, body, timeoutMillis, headers.entries.joinToString("") { (name, value) -> "$name: $value\r\n" }.ifEmpty { null })
+
     private fun send(method: String, url: String, contentType: String?, payload: ByteArray?, timeoutMillis: Int, more: String? = null): WebResponse? = memScoped {
         // The address's parts, copied into memory of our own: asked for no copy, WinHTTP points into the text it was given,
         // which is freed as the call returns.

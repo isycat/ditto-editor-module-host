@@ -346,6 +346,8 @@ public final class toolkit/shell/Web {
 	public static synthetic fun part$default (Ltoolkit/shell/Web;Ljava/lang/String;JIIILjava/lang/Object;)[B
 	public final fun post (Ljava/lang/String;Ljava/lang/String;[BI)Ltoolkit/shell/WebResponse;
 	public static synthetic fun post$default (Ltoolkit/shell/Web;Ljava/lang/String;Ljava/lang/String;[BIILjava/lang/Object;)Ltoolkit/shell/WebResponse;
+	public final fun send (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[BI)Ltoolkit/shell/WebResponse;
+	public static synthetic fun send$default (Ltoolkit/shell/Web;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;[BIILjava/lang/Object;)Ltoolkit/shell/WebResponse;
 }
 
 public final class toolkit/shell/WebResponse {
