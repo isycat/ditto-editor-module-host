@@ -1,6 +1,6 @@
 # Host 0.70.0
 
-Programs have nothing to change, but for one line in ditto3D's trees (below). It brings the module for git and GitHub.
+It takes compose-lib 1.0.71. Programs have nothing to change, but for one line in ditto3D's trees (below). It brings the module for git and GitHub.
 
 ## In every panel
 
