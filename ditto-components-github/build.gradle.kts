@@ -26,7 +26,9 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest { kotlin.srcDir("../ditto-components-github-engine/src/standIn/kotlin") }
         jvmTest.dependencies {
+            implementation(libs.kotlinx.serialization.json)
             implementation(libs.compose.ui.test)
             implementation(libs.kotlinx.coroutines.swing)
             for (skiko in listOf(libs.skiko.windows, libs.skiko.linux, libs.skiko.macos.x64, libs.skiko.macos.arm64)) runtimeOnly(skiko)
