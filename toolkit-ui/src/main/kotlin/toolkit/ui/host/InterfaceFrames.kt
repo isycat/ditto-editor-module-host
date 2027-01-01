@@ -279,6 +279,12 @@ internal object InterfaceFrames {
         else runCatching { Library.loadNative(InterfaceFrames::class.java, "org.lwjgl", "dwmapi").getFunctionAddress("DwmFlush") }.getOrDefault(0L)
     }
 
+    /** The compositor's next composition, waited for a tenth of a second at most, as X11's and macOS's refreshes are; null where there is no compositor. */
+    private val composition: BoundedWait? by lazy { if (flush == 0L) null else BoundedWait("compositor frames", LONGEST_REFRESH_NANOS) { JNI.callI(flush) == 0 } }
+
+    /** A 10 Hz screen's refresh. */
+    private const val LONGEST_REFRESH_NANOS = 100_000_000L
+
     /** The screen's refreshes, where the system tells them: X11's (Present) and macOS's (a display link), DwmFlush's counterparts. */
     @Volatile private var refreshes: ScreenRefreshes? = when (Platform.get()) {
         Platform.LINUX -> X11Vblank.open()
@@ -314,7 +320,7 @@ internal object InterfaceFrames {
 
     /** Waits for the compositor's next composition, on the refreshes' thread; false where none came to wait for. */
     private fun waitForComposition(): Boolean {
-        if (flush != 0L) return JNI.callI(flush) == 0
+        composition?.let { return it.next() }
         val clock = refreshes ?: return false
         if (clock.next()) return true
         // A connection gone (the server ended) paces by time from then on.

@@ -4,6 +4,8 @@ package com.isycat.editormodule.frame
 
 import androidx.compose.ui.unit.IntSize
 import kotlinx.cinterop.*
+import kotlin.native.concurrent.TransferMode
+import kotlin.native.concurrent.Worker
 import platform.windows.*
 import kotlin.math.roundToInt
 
@@ -55,7 +57,7 @@ internal object Win32Place {
             caption()
             step("caption changed")
             // From the start of one of the compositor's frames, so that the change and the frame drawn in it fall in one.
-            DwmFlush()
+            CompositorFrame.await()
             step("compositor's frame")
             val minimised = IsIconic(window) != 0
             if (change.maximised || minimised || IsZoomed(window) != 0) {
@@ -171,4 +173,29 @@ internal object Win32Place {
         right = bounds.x + bounds.width
         bottom = bounds.y + bounds.height
     }
+}
+
+/**
+ * The compositor's next frame (DwmFlush), which the main thread waits for before it shows or changes a window: for half a
+ * second at most, as DwmFlush has no limit of its own and the window would stand still with it. On the main thread.
+ */
+@OptIn(kotlin.native.concurrent.ObsoleteWorkersApi::class)
+internal object CompositorFrame {
+    private val worker by lazy { Worker.start(name = "Compositor frame") }
+
+    /** Set while no DwmFlush is out. */
+    private val ended = CreateEventW(null, 1, 1, null) ?: error("CreateEventW failed: ${GetLastError()}")
+
+    fun await() {
+        // One that never came back is not waited for again.
+        if (WaitForSingleObject(ended, 0u) != WAIT_OBJECT_0) return
+        ResetEvent(ended)
+        worker.execute(TransferMode.SAFE, { ended }) { ended ->
+            DwmFlush()
+            SetEvent(ended)
+        }
+        WaitForSingleObject(ended, LONGEST_MILLIS)
+    }
+
+    private const val LONGEST_MILLIS = 500u
 }

@@ -62,12 +62,15 @@ Rules, each a unit test with a hand-stepped clock:
 
 | | Interface thread (`ui` scope) | Refresh clock | Presenting |
 |---|---|---|---|
-| JVM (AWT) | `Dispatchers.Swing` | Windows: a thread blocked in `DwmFlush`; X11: Present (`X11Vblank`); macOS: the display link; else a timer | each window's surface, unsynchronised, one wait for all |
+| JVM (AWT) | `Dispatchers.Swing` | Windows: `DwmFlush` on a thread of its own, a tenth of a second at most (`BoundedWait`); X11: Present (`X11Vblank`); macOS: the display link; else a timer | each window's surface, unsynchronised, one wait for all |
 | Native Linux | the window loop's queue (`DesktopNativeMainThread`) | Present on the window, else a timer | GLX swap, interval 0 |
 | Native macOS | the main queue | `CADisplayLink` / `CVDisplayLink` | Metal layer |
-| Native Windows | the window loop's queue | `DwmFlush` thread | WGL swap, interval 0 |
+| Native Windows | the window loop's queue | `DwmFlush` on a thread of its own, a tenth of a second at most | WGL swap, interval 0 |
 | Browser (wasm) | the page's one thread | `requestAnimationFrame` | the canvas, as the browser composites it |
 | Tests, off the screen | the platform's | a timer, or a hand-stepped clock | as above |
+
+No wait for the screen may be without end: one that did not return in time (a `DwmFlush` that hangs) is left where it
+is, and the frames go by time until it returns.
 
 Off the screen is another clock, never an `if` in the pacing. A platform adapter is the clock and the thread's
 dispatcher; the frame's work (advance the one composition clock, lay out and draw each window that changed, present)

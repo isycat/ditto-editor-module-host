@@ -1,10 +1,16 @@
 package toolkit.appshell.jobs
 
+import java.io.IOException
 import java.nio.channels.FileChannel
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.DosFileAttributeView
 
 // Where a JVM job, or work without one, makes its output aside, in directories on the same disk as where it goes, put in place as it finishes.
 
@@ -137,7 +143,7 @@ private class PathStages : JobStages {
         }
         for (stage in staged) {
             stage.release()
-            stage.directory.toFile().deleteRecursively()
+            removeTree(stage.directory)
         }
         staged.clear()
     }
@@ -145,7 +151,7 @@ private class PathStages : JobStages {
     override fun drop() = synchronized(staged) {
         for (stage in staged) {
             stage.release()
-            stage.directory.toFile().deleteRecursively()
+            removeTree(stage.directory)
         }
         staged.clear()
     }
@@ -164,8 +170,40 @@ private class PathStages : JobStages {
                 val free = runCatching {
                     FileChannel.open(left.resolve(LOCK), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { it.tryLock()?.also { lock -> lock.release() } != null }
                 }.getOrDefault(false)
-                if (free) left.toFile().deleteRecursively()
+                if (free) removeTree(left)
             }
         }
+    }
+}
+
+/**
+ * Removes [directory] and all in it, as far as it can: what is in use stays, and the rest goes. Read-only files go too (git's
+ * objects, a copied asset), which Windows refuses to delete as they are: Java's own File.delete took the mark off them up to
+ * Java 24, and since Java 25 leaves them. A link goes, never what it leads to.
+ */
+private fun removeTree(directory: Path) {
+    fun remove(path: Path) {
+        try {
+            Files.deleteIfExists(path)
+        } catch (_: IOException) {
+            runCatching {
+                Files.getFileAttributeView(path, DosFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)?.setReadOnly(false)
+                Files.deleteIfExists(path)
+            }
+        }
+    }
+    runCatching {
+        Files.walkFileTree(directory, object : SimpleFileVisitor<Path>() {
+            override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
+                // Windows' junctions, which Java tells as directories that are also something else.
+                if (!attrs.isOther) return FileVisitResult.CONTINUE
+                remove(dir)
+                return FileVisitResult.SKIP_SUBTREE
+            }
+
+            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult = FileVisitResult.CONTINUE.also { remove(file) }
+            override fun visitFileFailed(file: Path, failure: IOException): FileVisitResult = FileVisitResult.CONTINUE.also { remove(file) }
+            override fun postVisitDirectory(dir: Path, failure: IOException?): FileVisitResult = FileVisitResult.CONTINUE.also { remove(dir) }
+        })
     }
 }

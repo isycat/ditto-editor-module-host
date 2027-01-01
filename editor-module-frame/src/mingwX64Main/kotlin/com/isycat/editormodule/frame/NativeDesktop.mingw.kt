@@ -212,7 +212,7 @@ internal actual object NativeDesktop {
             platform.windows.InvalidateRect(hwnd, null, 0)
             val asked = kotlin.time.TimeSource.Monotonic.markNow()
             while (cloaked && frames?.second == drawn && asked.elapsedNow() < DRAWN_WITHIN) kotlinx.coroutines.delay(1)
-            if (cloaked) platform.windows.DwmFlush()
+            if (cloaked) CompositorFrame.await()
         } finally {
             if (cloaked) Win32TitleBar.attribute(hwnd, CLOAK, 0)
         }

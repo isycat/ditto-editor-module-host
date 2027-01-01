@@ -167,6 +167,44 @@ class JobsTest {
         scope.cancel()
     }
 
+    /** On Windows a read-only file is not deleted as it is (from Java 25 on not by File.delete either). */
+    @Test
+    fun readOnlyFilesAJobMadeOrReplacedGoWithItsDirectory() {
+        val builds = directory.resolve("read-only")
+        fun readOnly(at: java.nio.file.Path) {
+            Files.createDirectories(at.parent)
+            Files.writeString(at, "read-only")
+            assertTrue(at.toFile().setReadOnly())
+        }
+        // One a stopped program left is swept as the next begins, and a failed one removes its own.
+        readOnly(builds.resolve(".job-123/made/game/.git/objects/1a"))
+        runCatching { staged { readOnly(stageInto(builds).resolve("game/.git/objects/2b")); error("cancelled") } }
+        assertEquals(emptyList(), builds.listDirectoryEntries().map { it.name })
+        // What it replaces goes as it ends well, and what it made stays as it made it.
+        readOnly(builds.resolve("game/old.txt"))
+        staged { readOnly(stageInto(builds).resolve("game/new.txt")) }
+        assertEquals(listOf("game"), builds.listDirectoryEntries().map { it.name })
+        assertEquals(listOf("new.txt"), builds.resolve("game").listDirectoryEntries().map { it.name })
+        assertFalse(Files.isWritable(builds.resolve("game/new.txt")) && System.getProperty("os.name").startsWith("Windows"))
+        builds.resolve("game/new.txt").toFile().setWritable(true)
+    }
+
+    @Test
+    fun whatALinkInAJobsDirectoryLeadsToStays() {
+        val builds = directory.resolve("linked")
+        val kept = Files.createDirectories(directory.resolve("kept")).resolve("asset.txt")
+        Files.writeString(kept, "kept")
+        runCatching {
+            staged {
+                // Windows lets only some accounts make links: there the test has nothing to say.
+                runCatching { Files.createSymbolicLink(stageInto(builds).resolve("assets"), kept.parent) }
+                error("cancelled")
+            }
+        }
+        assertEquals(emptyList(), builds.listDirectoryEntries())
+        assertTrue(kept.exists(), "what the link led to")
+    }
+
     @Test
     fun aJobThatEndsWellInAMomentNeverShowsAndANewRunTakesItsRow() = kotlinx.coroutines.test.runTest {
         // On the test's clock: no time is waited.

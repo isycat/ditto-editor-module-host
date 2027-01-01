@@ -26,7 +26,6 @@ import platform.windows.CreateDIBSection
 import platform.windows.DIB_RGB_COLORS
 import platform.windows.DeleteDC
 import platform.windows.DeleteObject
-import platform.windows.DwmFlush
 import platform.windows.GW_CHILD
 import platform.windows.GW_HWNDNEXT
 import platform.windows.GetClientRect
@@ -67,7 +66,7 @@ internal object Win32Picture {
         val children = children(hwnd)
         if (children.isNotEmpty()) {
             // The frame drawn just now is in Windows' picture once the compositor has taken it.
-            DwmFlush()
+            CompositorFrame.await()
             runCatching { printed(hwnd) }.getOrNull()?.let { own.takes(it, children) }
         }
         return bitmap(own)

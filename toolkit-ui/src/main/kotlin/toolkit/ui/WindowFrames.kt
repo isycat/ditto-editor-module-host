@@ -136,7 +136,7 @@ object WindowFrames {
         val function = setAttribute
         if (function == 0L) return
         val hwnd = handleOf(window) ?: return
-        gdi?.let { JNI.invokeI(it.dwmFlush) }
+        composition?.next()
         setCloaked(hwnd, false, function)
     }
 
@@ -173,6 +173,11 @@ object WindowFrames {
 
     private val gdi: Gdi? by lazy {
         if (setAttribute == 0L) null else runCatching { Gdi().takeIf { calls -> calls.all.none { it == 0L } } }.getOrNull()
+    }
+
+    /** The compositor's next frame, waited for on AWT's thread: a window shows after half a second whether or not it came. */
+    private val composition: toolkit.ui.host.BoundedWait? by lazy {
+        gdi?.let { calls -> toolkit.ui.host.BoundedWait("compositor frame", 500_000_000L) { JNI.invokeI(calls.dwmFlush) == 0 } }
     }
 
     /** [pixels] painted on the window [hwnd] at its top left, through SetDIBitsToDevice (twelve arguments: through libffi). */
