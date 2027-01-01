@@ -1,6 +1,6 @@
 # Host 0.70.0
 
-Programs have nothing to change, but for one line in ditto3D's trees (below).
+Programs have nothing to change, but for one line in ditto3D's trees (below). It brings the module for git and GitHub.
 
 ## In every panel
 
@@ -17,10 +17,17 @@ Programs have nothing to change, but for one line in ditto3D's trees (below).
 
 Both help the updates made from a version built on this host.
 
-## The GitHub module's place
+## Git and GitHub in a program
 
-`ditto-components-github` and `ditto-components-github-engine` ([github-module.md](github-module.md)) hold no code yet, and are not
-published until they do.
+`ditto-components-github` is the git panel, its dialogs and the sign-in to GitHub, for a program that names it
+([github-module.md](github-module.md)); `ditto-components-github-engine` is the same without an interface. No other program gets anything of them.
+Who is signed in is kept by the system's own credential store.
+
+Not tried yet: GitHub itself, signing in in a real browser page, and the credential stores and the sign-in's way back on Windows and macOS.
+A fix of these two modules can come alone, as 0.70.1.
+
+`Web.send` (`toolkit-shell`) sends any method, headers and body; in a page it gives null. On native Linux `Web.post` names itself `toolkit`, as
+`Web.get` does.
 
 ## Gone from compose-lib
 
