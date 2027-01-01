@@ -27,11 +27,14 @@ internal class Plan(title: String, depth: String, place: String? = null) : GitDo
     var depth by mutableStateOf(depth)
     var saved by mutableStateOf(depth.takeIf { place != null })
     override val dirty get() = depth != saved
-    override val project get() = place?.takeIf { it.endsWith("/$PLAN") }
+    override val project get() = place?.takeIf { steps(it).endsWith("/$PLAN") }
 }
 
 internal const val PLAN = "project.plan"
 internal const val SHELF = "shelf.txt"
+
+/** [place] with one kind of slash, as Windows' places have the other. */
+private fun steps(place: String) = place.replace('\\', '/')
 
 /** What a plan is as files, by their names beside each other. */
 internal fun planFiles(depth: String) = mapOf(PLAN to "plan\n", SHELF to "depth: $depth\n")
@@ -82,7 +85,7 @@ internal class Plans(private val gitHub: GitHub? = null, local: GitBackend? = nu
     }
 
     override suspend fun reload(repoRoot: String): String? {
-        documents.filter { it.place?.startsWith(repoRoot) == true }.forEach { plan ->
+        documents.filter { it.place?.let(::steps)?.startsWith(steps(repoRoot), ignoreCase = true) == true }.forEach { plan ->
             plan.depth = checkNotNull(depthAt(checkNotNull(plan.place)))
             plan.saved = plan.depth
         }
@@ -112,7 +115,7 @@ internal class Plans(private val gitHub: GitHub? = null, local: GitBackend? = nu
     override suspend fun projectsIn(repository: Repository) =
         repository.copy.paths.filter { it.substringAfterLast('/') == PLAN }.sortedBy { path -> path.count { it == '/' } }
 
-    override fun projectTitle(place: String) = place.substringBeforeLast('/').substringAfterLast('/')
+    override fun projectTitle(place: String) = steps(place).substringBeforeLast('/').substringAfterLast('/')
 
     override fun open(place: String) = runBlocking {
         documents += Plan(projectTitle(place), checkNotNull(depthAt(place)), place)
