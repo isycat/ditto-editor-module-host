@@ -126,6 +126,37 @@ class GitPanelUiTest {
     }
 
     @Test
+    fun aFileNothingCanBeSaidOfDoesNotUnfold() = runComposeUiTest {
+        val dir = project("untold")
+        dir.resolve(PHOTO).writeText("one")
+        git(dir, "add", "-A")
+        git(dir, "commit", "-m", "Photo")
+        dir.resolve(PHOTO).writeText("two")
+        write(dir, "16 mm")
+        val program = Plans(local = LocalGit())
+        setContent { program.Screen() }
+        program.openIn(dir)
+        until("both changes are there") { program.git.snapshot?.changes?.map { it.path }?.toSet() == setOf(SHELF, PHOTO) }
+        fun foldOf(row: String) = onNode(fold and hasAnyAncestor(hasTestTag(row)), useUnmergedTree = true)
+        foldOf("$GIT_CHANGE_ROW:$SHELF").assertExists()
+        foldOf("$GIT_CHANGE_ROW:$PHOTO").assertDoesNotExist()
+        onNodeWithTag("$GIT_CHANGE_ROW:$PHOTO").performClick()
+        waitForIdle()
+        assertNull(program.git.expandedDiffPath)
+        onNodeWithTag(GIT_DIFF_BOX).assertDoesNotExist()
+
+        tab(GitTab.HISTORY).performClick()
+        waitForIdle()
+        val newest = checkNotNull(program.git.snapshot?.commits?.firstOrNull())
+        onNodeWithTag("$GIT_COMMIT_ROW:${newest.shortHash}").performClick()
+        until("the commit's files are read") { newest.hash in program.git.commitFilesBySha }
+        onNode(hasText(PHOTO)).performClick()
+        waitForIdle()
+        assertNull(program.git.expandedCommitFile)
+        onNodeWithTag(GIT_DIFF_BOX).assertDoesNotExist()
+    }
+
+    @Test
     fun aBranchGoneToWithUnsavedChangesAsksFirstAndIsReadAgain() = runComposeUiTest {
         val dir = project("switch")
         git(dir, "checkout", "-b", "tall")

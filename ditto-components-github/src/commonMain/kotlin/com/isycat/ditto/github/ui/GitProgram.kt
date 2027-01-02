@@ -22,9 +22,10 @@ data class GitProject(val rootFile: String, val projectDir: String, val rootFile
 
 /**
  * What a changed file is to the person: its [name] and the [icon] and word ([about]) of what it is. [what] is the program's
- * own, which it knows the thing by again when it is picked ([GitProgram.select]).
+ * own, which it knows the thing by again when it is picked ([GitProgram.select]). [told] is whether the program can say what
+ * changed in such a file ([GitProgram.changes]); where it can't, its row in the panel does not unfold.
  */
-class GitItem(val name: String, val about: String, val icon: ImageVector, val what: Any? = null)
+class GitItem(val name: String, val about: String, val icon: ImageVector, val what: Any? = null, val told: Boolean = true)
 
 /** A value that differs between two versions of a file, each side as the person reads it; null on the side without it. */
 data class GitValueChange(val name: String, val before: String?, val after: String?)

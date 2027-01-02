@@ -225,8 +225,9 @@ private fun CommitDetail(git: GitController, document: GitDocument, commit: GitC
             picked = null,
             onPick = { path ->
                 path?.let {
-                    git.program.select(document, itemOf(it))
-                    fold(it)
+                    val item = itemOf(it)
+                    git.program.select(document, item)
+                    if (item.told) fold(it)
                 }
             },
             onOpen = { path, _ -> fold(path) },
