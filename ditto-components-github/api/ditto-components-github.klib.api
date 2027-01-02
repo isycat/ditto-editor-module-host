@@ -297,7 +297,7 @@ final class com.isycat.ditto.github.ui/GitHubAction { // com.isycat.ditto.github
 }
 
 final class com.isycat.ditto.github.ui/GitItem { // com.isycat.ditto.github.ui/GitItem|null[0]
-    constructor <init>(kotlin/String, kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Any? = ...) // com.isycat.ditto.github.ui/GitItem.<init>|<init>(kotlin.String;kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Any?){}[0]
+    constructor <init>(kotlin/String, kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/Any? = ..., kotlin/Boolean = ...) // com.isycat.ditto.github.ui/GitItem.<init>|<init>(kotlin.String;kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.Any?;kotlin.Boolean){}[0]
 
     final val about // com.isycat.ditto.github.ui/GitItem.about|{}about[0]
         final fun <get-about>(): kotlin/String // com.isycat.ditto.github.ui/GitItem.about.<get-about>|<get-about>(){}[0]
@@ -305,6 +305,8 @@ final class com.isycat.ditto.github.ui/GitItem { // com.isycat.ditto.github.ui/G
         final fun <get-icon>(): androidx.compose.ui.graphics.vector/ImageVector // com.isycat.ditto.github.ui/GitItem.icon.<get-icon>|<get-icon>(){}[0]
     final val name // com.isycat.ditto.github.ui/GitItem.name|{}name[0]
         final fun <get-name>(): kotlin/String // com.isycat.ditto.github.ui/GitItem.name.<get-name>|<get-name>(){}[0]
+    final val told // com.isycat.ditto.github.ui/GitItem.told|{}told[0]
+        final fun <get-told>(): kotlin/Boolean // com.isycat.ditto.github.ui/GitItem.told.<get-told>|<get-told>(){}[0]
     final val what // com.isycat.ditto.github.ui/GitItem.what|{}what[0]
         final fun <get-what>(): kotlin/Any? // com.isycat.ditto.github.ui/GitItem.what.<get-what>|<get-what>(){}[0]
 }

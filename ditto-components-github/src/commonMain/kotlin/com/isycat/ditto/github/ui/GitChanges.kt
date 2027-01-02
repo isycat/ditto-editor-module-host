@@ -155,13 +155,13 @@ private fun ChangeItems(
         },
         picked = null,
         onPick = { path ->
-            path?.let(byPath::get)?.let { (change, item) -> if (!git.program.select(document, item)) git.toggleChangeDiff(change) }
+            path?.let(byPath::get)?.let { (change, item) -> if (!git.program.select(document, item) && item.told) git.toggleChangeDiff(change) }
         },
         onOpen = { path, _ -> byPath[path]?.let { (change, _) -> git.toggleChangeDiff(change) } },
     )
 }
 
-/** A changed [item] of the project in its list: what it is, how it changed, [what] changed in it once [open], and what can be done with it. */
+/** A changed [item] of the project in its list: what it is, how it changed, [what] changed in it once [open] where that can be told, and what can be done with it. */
 @Composable
 internal fun changedItem(
     path: String,
@@ -180,8 +180,8 @@ internal fun changedItem(
         valueColor = tint,
         icon = item.icon,
         about = item.about,
-        settings = what,
-        open = open,
+        settings = what.takeIf { item.told },
+        open = open.takeIf { item.told },
         modifier = modifier,
         trail = actions?.let { does -> { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { does() } } },
     )

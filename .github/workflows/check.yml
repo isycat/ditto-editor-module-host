@@ -100,17 +100,27 @@ jobs:
             # and the machine has no more to give it.
             - name: Link the desktop program
               if: inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && inputs.part != 'start' && runner.os == 'Linux'
-              run: ./gradlew :editor-module-desktop-app:linkReleaseExecutableLinuxX64 -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} --max-workers=2
+              run: |
+                  ./gradlew :editor-module-desktop-app:linkReleaseExecutableLinuxX64 -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} --max-workers=2
+                  # The linker's memory, which Gradle's process never gives back.
+                  ./gradlew --stop
+              env:
+                  MALLOC_ARENA_MAX: 2
 
             - name: Build and test
               if: inputs.repeat == '' && inputs.tests == '' && inputs.part != 'picture' && inputs.part != 'start'
               shell: bash
               # Two tasks at once on Linux: with nothing cached, two already take 14 of the machine's 16 GB.
-              run: ./gradlew build ${{ runner.os != 'Windows' && 'integrationTest' || '' }} -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} ${{ runner.os == 'Linux' && '--max-workers=2' || '' }}
+              # What is free is told each minute: a machine without memory ends the run without a word of why.
+              run: |
+                  if [ "$RUNNER_OS" = Linux ]; then (while sleep 60; do free -m | awk '/^Mem/ { free = $7 } /^Swap/ { print "Memory free: " free " MB, swapped out: " $3 " MB" }'; done) & fi
+                  ./gradlew build ${{ runner.os != 'Windows' && 'integrationTest' || '' }} -Pditto.system=${{ inputs.system }} ${{ inputs.covered }} ${{ runner.os == 'Linux' && '--max-workers=2' || '' }}
               env:
                   # Nobody sits at a Mac runner's screen, so its windows stand on it, where they would on a person's; on Linux the
                   # build starts a display of its own.
                   TOOLKIT_PRIVATE_DISPLAY: ${{ runner.os == 'macOS' && '1' || '' }}
+                  # glibc keeps freed memory in an arena for each thread: with two, the linker's goes back to the system (Linux alone reads it).
+                  MALLOC_ARENA_MAX: 2
 
             # On Windows a build whose tasks open windows runs on a private desktop of its own (toolkit-single-native's desktop.c).
             - name: OpenGL, which the interface draws with, on Windows' runner

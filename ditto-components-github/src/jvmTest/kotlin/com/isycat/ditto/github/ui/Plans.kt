@@ -33,6 +33,9 @@ internal class Plan(title: String, depth: String, place: String? = null) : GitDo
 internal const val PLAN = "project.plan"
 internal const val SHELF = "shelf.txt"
 
+/** A file beside the plan that the program can say nothing of. */
+internal const val PHOTO = "photo.bin"
+
 /** [place] with one kind of slash, as Windows' places have the other. */
 private fun steps(place: String) = place.replace('\\', '/')
 
@@ -98,7 +101,7 @@ internal class Plans(private val gitHub: GitHub? = null, local: GitBackend? = nu
 
     override fun itemOf(path: String, within: String, project: GitProject, document: GitDocument): GitItem {
         val name = path.removePrefix(within)
-        return if (name == SHELF) GitItem("Shelf", "Part", Icons.Save, what = SHELF) else GitItem(name, "File", Icons.Save)
+        return if (name == SHELF) GitItem("Shelf", "Part", Icons.Save, what = SHELF) else GitItem(name, "File", Icons.Save, told = name != PHOTO)
     }
 
     override suspend fun changes(path: String, before: String?, after: String?): List<GitValueChange> {

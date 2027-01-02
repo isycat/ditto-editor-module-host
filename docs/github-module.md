@@ -58,7 +58,7 @@ val git = GitController(program, LocalGit(), gitHub)
   project's own file (`project`), null for a file by itself, which has no git panel.
 - `save`, `reload` (git changed the files under it), `open`, `saveAt`, `letGo`, `canSave`, `fileName`, and `tell` for what went well.
 - What a file of its projects is: `itemOf` names it and gives it an icon, `changes` says what differs between two versions of it in the
-  program's own terms, and `select` picks it in the view. `projectFile`, `projectsIn` and `projectTitle` find its projects in a repository.
+  program's own terms, and `select` picks it in the view. A `GitItem` with `told = false` is a file it can say nothing of, whose row does not unfold. `projectFile`, `projectsIn` and `projectTitle` find its projects in a repository.
 
 A place on GitHub is `github://owner/repository/path` (`GitHubPlace`). The program reads and writes the files there through
 `gitHub.repository(name)`, `read` and `write`, and calls `git.onProjectSaved(place)` after each save.
