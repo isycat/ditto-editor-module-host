@@ -305,6 +305,7 @@ public final class toolkit/appshell/keys/Keymap {
 	public final fun defaultsOf (Ltoolkit/appshell/keys/KeyDeclaration;)Ljava/util/List;
 	public final fun getAsking ()Z
 	public final fun getChanged ()Z
+	public final fun getChanges ()I
 	public final fun getCommands ()Ljava/util/List;
 	public final fun getFirstStart ()Z
 	public final fun getHeld ()Ljava/util/Map;
@@ -324,6 +325,7 @@ public final class toolkit/appshell/keys/Keymap {
 	public final fun nameProblem (Ljava/lang/String;)Ljava/lang/String;
 	public final fun owner (Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;)Ltoolkit/appshell/keys/KeyCommand;
 	public static synthetic fun owner$default (Ltoolkit/appshell/keys/Keymap;Ltoolkit/appshell/keys/KeyChord;Ljava/util/Set;ILjava/lang/Object;)Ltoolkit/appshell/keys/KeyCommand;
+	public final fun readAgain ()V
 	public final fun remove ()Ltoolkit/appshell/keys/Keymap$RemovedScheme;
 	public final fun rename (Ljava/lang/String;)Ljava/lang/String;
 	public final fun reset (Ltoolkit/appshell/keys/KeyCommand;)V

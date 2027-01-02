@@ -37,6 +37,9 @@ class PopupPlaces {
         return area.copy(top = foot.coerceAtMost(area.bottom))
     }
 
+    /** Where the notices over [area] stand, for what shows the rest of it round them. */
+    fun noticesOver(area: Rect): List<Rect> = notices.values.filter { it.overlaps(area) }
+
     /** Where the window's notices stand, all but [own]. */
     internal fun noticesBut(own: Any): List<Rect> = notices.filterKeys { it !== own }.values.toList()
 

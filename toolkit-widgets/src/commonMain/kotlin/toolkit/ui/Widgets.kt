@@ -483,7 +483,7 @@ class TextFocus {
      */
     val typing: Boolean get() = fields.isNotEmpty()
 
-    private var dialogs = 0
+    private var dialogs by mutableIntStateOf(0)
 
     /** Whether a dialog is over the window ([OverWindow]): every key is its, none the window's or a command's. */
     val behindDialog: Boolean get() = dialogs > 0 || over?.any == true
@@ -564,7 +564,7 @@ class TextFocus {
 
 /** The dialogs of [OverWindow] drawn over one window from outside its content's theme, which knows nothing of the window's [TextFocus]. */
 internal class DialogsOver {
-    private var open = 0
+    private var open by mutableIntStateOf(0)
 
     val any: Boolean get() = open > 0
 

@@ -314,6 +314,48 @@ public final class com/isycat/editormodule/host/FloatingPlace {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/isycat/editormodule/host/GuestDocuments : com/isycat/editormodule/host/HostDocuments {
+	public static final field $stable I
+	public static final field Companion Lcom/isycat/editormodule/host/GuestDocuments$Companion;
+	public fun <init> (Lcom/isycat/editormodule/host/EditorSession;Lcom/isycat/editormodule/host/OuterWindow;)V
+	public fun autoSave ()V
+	public fun chooseFile ()V
+	public fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun download (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public final fun drop (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public final fun front (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/appshell/PreferencesPage;)V
+	public fun getOwnCommands ()Ljava/util/Set;
+	public final fun getPage ()Ltoolkit/appshell/PreferencesPage;
+	public fun newDocument ()V
+	public fun open (Ltoolkit/files/FilePath;)V
+	public fun openPreferences (Ljava/lang/String;)V
+	public fun preview (Ltoolkit/files/FilePath;)V
+	public fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun runs (Lcom/isycat/editormodule/Command;)Z
+	public fun save (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
+	public fun saveAs (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
+	public fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun showStart ()V
+	public final fun take (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/FileDocumentType;)V
+	public final fun typeId (Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/host/GuestDocuments$Companion {
+	public final fun getLEFT ()Ljava/util/Set;
+}
+
+public final class com/isycat/editormodule/host/GuestMenu {
+	public static final field $stable I
+	public static final field Companion Lcom/isycat/editormodule/host/GuestMenu$Companion;
+	public fun <init> (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/host/EditorProgram;)V
+	public final fun getItems ()Ljava/util/List;
+	public final fun own (Ltoolkit/ui/MenuItem;)Ljava/lang/String;
+}
+
+public final class com/isycat/editormodule/host/GuestMenu$Companion {
+	public final fun row (Ljava/lang/String;Lcom/isycat/editormodule/host/HostMenu;)Ltoolkit/ui/MenuItem;
+}
+
 public final class com/isycat/editormodule/host/HeadingMenu {
 	public static final field $stable I
 	public fun <init> (Lcom/isycat/editormodule/host/DockPanel;Ljava/lang/String;Ljava/util/List;)V
@@ -439,11 +481,11 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public synthetic fun <init> (Ljava/lang/String;Lcom/isycat/editormodule/host/HostExtensions;Lcom/isycat/editormodule/Log;Lcom/isycat/editormodule/host/HostDialogs;Lkotlinx/coroutines/CoroutineScope;Ltoolkit/files/Preferences;Lcom/isycat/editormodule/host/HostSettings;Lkotlin/jvm/functions/Function0;Lcom/isycat/editormodule/host/HostPlatform;Lcom/isycat/editormodule/host/DocumentRecovery;ZZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun askOpen (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public final fun askSave (Ljava/lang/String;Ltoolkit/files/FilePath;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public final fun autoSave ()V
+	public fun autoSave ()V
 	public final fun cancelAsked ()V
 	public final fun chooseDirectory ()V
-	public final fun chooseFile ()V
-	public final fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun chooseFile ()V
+	public fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun closeWindow (Ltoolkit/ui/TabWindow;)V
 	public final fun closes (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun contentOf (Lcom/isycat/editormodule/extension/EditorDocument;)Lkotlin/jvm/functions/Function1;
@@ -453,7 +495,7 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun discardAsked ()V
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;)Ljava/util/List;
 	public final fun documentsIn (Ltoolkit/ui/TabWindow;Z)Ljava/util/List;
-	public final fun download (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun download (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun dropped (Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public static synthetic fun dropped$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Z
 	public final fun editsMade ()I
@@ -533,30 +575,30 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun moveInto (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;I)V
 	public final fun moveInto (Lcom/isycat/editormodule/extension/EditorDocument;Ltoolkit/ui/TabWindow;IZ)V
 	public final fun new (Lcom/isycat/editormodule/extension/FileDocumentType;)Z
-	public final fun newDocument ()V
+	public fun newDocument ()V
 	public final fun offerLeft (Lcom/isycat/editormodule/host/HostDocuments$LeftWork;)V
 	public final fun offered (Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;)Ljava/util/List;
 	public static synthetic fun offered$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/util/List;Lcom/isycat/editormodule/extension/EditorDocument;ILjava/lang/Object;)Ljava/util/List;
-	public final fun open (Ltoolkit/files/FilePath;)V
+	public fun open (Ltoolkit/files/FilePath;)V
 	public final fun openDirectory (Ltoolkit/files/FilePath;)V
 	public final fun openDropped (Ljava/util/List;)I
 	public final fun openLeftUnsaved ()V
-	public final fun openPreferences (Ljava/lang/String;)V
+	public fun openPreferences (Ljava/lang/String;)V
 	public static synthetic fun openPreferences$default (Lcom/isycat/editormodule/host/HostDocuments;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun pin (Lcom/isycat/editormodule/extension/EditorDocument;)V
-	public final fun preview (Ltoolkit/files/FilePath;)V
+	public fun preview (Ltoolkit/files/FilePath;)V
 	public final fun previews (Lcom/isycat/editormodule/extension/EditorDocument;)Z
 	public final fun putAway (Ltoolkit/ui/Notice;)V
 	public final fun quit ()V
 	public final fun quitToStartAnew ()V
 	public final fun reopen ()Z
-	public final fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun reveal (Ltoolkit/files/FilePath;)V
 	public fun runs (Lcom/isycat/editormodule/Command;)Z
 	public final fun sameWork (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)Z
-	public final fun save (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
+	public fun save (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun save$default (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
-	public final fun saveAs (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
+	public fun saveAs (Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun saveAs$default (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 	public final fun saveAsked ()V
 	public final fun setAboutOpen (Z)V
@@ -577,10 +619,10 @@ public class com/isycat/editormodule/host/HostDocuments {
 	public final fun setSubmenusOpen (Ljava/util/List;)V
 	public final fun setUpdates (Ltoolkit/appshell/update/Updates;)V
 	public final fun setWaitingFor (Ljava/lang/String;)V
-	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public fun show (Lcom/isycat/editormodule/extension/EditorDocument;)V
 	public final fun show (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/FileDocumentType;)V
 	public final fun showPanel (Lcom/isycat/editormodule/host/HostPanel;)V
-	public final fun showStart ()V
+	public fun showStart ()V
 	public final fun showTwice (Lcom/isycat/editormodule/extension/EditorDocument;I)Z
 	public static synthetic fun showTwice$default (Lcom/isycat/editormodule/host/HostDocuments;Lcom/isycat/editormodule/extension/EditorDocument;IILjava/lang/Object;)Z
 	public final fun showsTwice (Lcom/isycat/editormodule/extension/EditorDocument;)Z
@@ -681,6 +723,7 @@ public final class com/isycat/editormodule/host/HostMenu {
 	public final fun getShortcuts ()Ltoolkit/ui/MenuItem;
 	public final fun getShowInFileManager ()Ltoolkit/ui/MenuItem;
 	public final fun getUndo ()Ltoolkit/ui/MenuItem;
+	public final fun standard ()Ljava/util/List;
 }
 
 public final class com/isycat/editormodule/host/HostPanel : com/isycat/editormodule/host/DockPanel {
@@ -794,6 +837,7 @@ public final class com/isycat/editormodule/host/InputRouter {
 	public final fun interrupted ()V
 	public final fun keyboardLeft ()V
 	public final fun last (Ltoolkit/appshell/keys/KeyChord;)Z
+	public final fun leavesToField (Ltoolkit/appshell/keys/KeyChord;)Z
 	public final fun left-ZmokQxo (Ljava/lang/Object;)Z
 	public final fun only (Ltoolkit/appshell/keys/KeyChord;)Z
 	public final fun overheard-ZmokQxo (Ljava/lang/Object;)Z
@@ -815,6 +859,20 @@ public final class com/isycat/editormodule/host/KeyboardAsk {
 	public static final field $stable I
 	public fun <init> (Lcom/isycat/editormodule/host/HostPanel;)V
 	public final fun getPanel ()Lcom/isycat/editormodule/host/HostPanel;
+}
+
+public abstract interface class com/isycat/editormodule/host/OuterWindow {
+	public abstract fun close (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public abstract fun closed (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public abstract fun download (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public abstract fun open (Ltoolkit/files/FilePath;Z)V
+	public abstract fun openPreferences (Ljava/lang/String;)V
+	public abstract fun replace (Lcom/isycat/editormodule/extension/EditorDocument;Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public abstract fun run (Lcom/isycat/editormodule/Command;)Z
+	public abstract fun save (Lcom/isycat/editormodule/extension/EditorDocument;ZLkotlin/jvm/functions/Function0;)V
+	public abstract fun saved (Lcom/isycat/editormodule/extension/EditorDocument;)V
+	public abstract fun show (Lcom/isycat/editormodule/extension/EditorDocument;Ljava/lang/String;)V
+	public abstract fun showStart ()V
 }
 
 public final class com/isycat/editormodule/host/OverDocking {
@@ -1159,5 +1217,6 @@ public final class com/isycat/editormodule/host/WindowCarry$Start {
 
 public final class com/isycat/editormodule/host/WrittenAsideKt {
 	public static final fun filesOf (Lcom/isycat/editormodule/extension/DocumentSnapshot;Ltoolkit/files/FileStore;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun writtenFiles (Ltoolkit/files/FileStore;Lcom/isycat/editormodule/extension/DocumentSnapshot;Ltoolkit/files/FilePath;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

@@ -92,4 +92,14 @@ class ProcessStateTest {
             observer.dispose()
         }
     }
+
+    /** What watches state reads it in a snapshot that only reads, and may be the first to use the object. */
+    @Test
+    fun madeWhereStateIsOnlyRead() {
+        val reading = Snapshot.takeSnapshot()
+        val state = reading.enter { processStateOf(1).also { assertEquals(1, it.value) } }
+        reading.dispose()
+        state.value = 2
+        assertEquals(2, state.value)
+    }
 }

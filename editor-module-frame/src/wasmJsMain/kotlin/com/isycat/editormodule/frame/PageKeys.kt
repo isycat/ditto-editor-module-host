@@ -12,11 +12,12 @@ import org.w3c.dom.events.KeyboardEvent
 /**
  * Gives [router] each key of the page from the browser itself ([InputRouter.tapped]), before Compose: while text is typed,
  * Compose tells of a key a frame after its press and never of its letting go, and keeps no key from the browser, whose menu
- * a lone Alt opens. A taken key goes no further. The page's losing the keyboard ends a held one.
+ * a lone Alt opens. A taken key goes no further. The page's losing the keyboard ends a held one. A guest in another program's
+ * window hears those pressed [within] its own element alone.
  */
-internal class PageKeys(private val router: InputRouter) {
+internal class PageKeys(private val router: InputRouter, private val within: org.w3c.dom.HTMLElement? = null) {
     private val key: (Event) -> Unit = { event ->
-        if (event is KeyboardEvent && !typesOutsideCompose(event) && router.tapped(event.toComposeEvent(), event.timeStamp.toDouble().toLong())) {
+        if (event is KeyboardEvent && !typesOutsideCompose(event) && (within == null || pressedIn(event, within)) && router.tapped(event.toComposeEvent(), event.timeStamp.toDouble().toLong())) {
             event.preventDefault()
             event.stopImmediatePropagation()
         }
@@ -38,6 +39,8 @@ internal class PageKeys(private val router: InputRouter) {
         }
     }
 }
+
+private fun pressedIn(event: KeyboardEvent, element: org.w3c.dom.HTMLElement): Boolean = js("event.composedPath().includes(element)")
 
 /** Whether the key goes to a field of the page's own, beside the editor: Compose's stand in a shadow tree. */
 private fun typesOutsideCompose(event: KeyboardEvent): Boolean =

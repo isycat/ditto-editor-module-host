@@ -77,6 +77,27 @@ class InterfaceSettings(private val store: Preferences?) {
         }
     }
 
+    /** What is chosen now, read as state: another list once any of it changes. */
+    val chosen: List<Any?> get() = listOf(interfaceSize, wideWindowButtons, searchBar, tabLook, blurDialogs, seeThroughPanels, actionBar, asksActionBar, keepUnsavedWork, language)
+
+    /** Takes what [store] holds now, as where another program beside this one wrote it ([chosen]). */
+    fun readAgain() {
+        val now = InterfaceSettings(store ?: return)
+        interfaceSize = now.interfaceSize
+        wideWindowButtons = now.wideWindowButtons
+        searchBar = now.searchBar
+        tabLook = now.tabLook
+        blurDialogs = now.blurDialogs
+        seeThroughPanels = now.seeThroughPanels
+        actionBar = now.actionBar
+        asksActionBar = now.asksActionBar
+        language = now.language
+        if (keepUnsavedWork != now.keepUnsavedWork) {
+            keepUnsavedWork = now.keepUnsavedWork
+            for (listener in keepUnsavedWorkListeners.load()) listener.heard(keepUnsavedWork)
+        }
+    }
+
     /** The language shown: the one chosen, else the system's where there is a translation into it, else English. */
     val shownLanguage: Language get() = language?.let(Languages::named) ?: systemLanguage
 

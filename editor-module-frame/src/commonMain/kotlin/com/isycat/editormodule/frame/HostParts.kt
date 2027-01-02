@@ -223,7 +223,7 @@ private fun ColumnScope.WorkArea(state: HostDocuments, program: EditorProgram, f
                 // Each document in a composition of its own: what it remembers, a view's own window among it, is its own,
                 // never the document shown before it in the same place.
                 AroundView(Modifier.fillMaxSize(), floating) {
-                    ShownOrKept(state, shown, torn, second, panels, hidden) { if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
+                    ShownOrKept(state, shown, torn, second, panels, hidden) { if (state is com.isycat.editormodule.host.GuestDocuments) Unit else if (program.start != null) program.start!!.invoke(state) else HostStart(state, program) }
                 }
             }
         }

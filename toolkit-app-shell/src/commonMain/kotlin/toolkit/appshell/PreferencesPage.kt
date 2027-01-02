@@ -31,6 +31,10 @@ class PreferencesPage internal constructor(
     /** It, then every page under it, as the list has them. */
     val withPages: List<PreferencesPage> get() = listOf(this) + pages.flatMap { it.withPages }
 
+    /** What it holds, by itself, as Preferences shows it beside its list: for a window that lists the pages elsewhere. */
+    @Composable
+    fun Body(modifier: Modifier) = androidx.compose.runtime.key(id) { com.isycat.compose.ditto.SettingsPageBody(settings(this), modifier) }
+
     internal fun settingsPage(
         sections: List<SettingsSection> = emptyList(),
         onReset: (() -> Unit)? = null,

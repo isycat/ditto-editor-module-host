@@ -106,6 +106,13 @@ class Keymap<C : KeyCommand>(
         commands = commands.filter { it.id !in ids }
     }
 
+    /** How often this program has changed the keys, read as state. */
+    var changes: Int by mutableStateOf(0)
+        private set
+
+    /** Takes the keys as the file has them now, as where another program beside this one changed them ([changes]). */
+    fun readAgain() = take(read())
+
     /** Takes the schemes [text], the file as it stands, holds. */
     private fun take(text: String?) {
         val (first, parsed) = schemesOf(text)
@@ -262,6 +269,7 @@ class Keymap<C : KeyCommand>(
             for ((name, kept) in others + aside) append('[').append(name).append("]\n").append(format(kept.chords, kept.scopes))
         })
         synced = Bound(chosen, scoped)
+        changes++
     }
 
     /**

@@ -69,6 +69,10 @@ import toolkit.ui.host.IdlePrefetched
  * own keys run through it does, makes [settings] itself and passes them in. One that works on files of its own kind
  * brings its [platform] (a [com.isycat.editormodule.host.BrowserHost] over its files), one that makes its own documents
  * [makeDocuments] (as an IDE working in directories does), and [titleBarIcon] is its mark at the tab bar's left.
+ *
+ * Loaded by another program's page as its guest ([PageGuest]), it shows its documents in that one's window instead, which
+ * has the tab bar and all that is in it, Preferences and the save prompt; [makeDocuments] and [titleBarIcon] are then not
+ * asked for.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun runBrowserEditor(
@@ -79,6 +83,7 @@ fun runBrowserEditor(
     makeDocuments: (EditorSession) -> HostDocuments = { session -> session.standardDocuments() },
     titleBarIcon: Painter? = null,
 ) {
+    if (runsAsGuest(program, modules, settings, platform)) return
     val ui = CoroutineScope(Dispatchers.Main)
     ComposeViewport(checkNotNull(document.body) { "the page has no body to draw in" }) {
         IdlePrefetched(ui) { BrowserEditor(program, modules, settings, platform, makeDocuments, titleBarIcon) }
@@ -126,7 +131,7 @@ fun BrowserEditor(
             onDispose { stop() }
         }
         EditorTheme { InPageLetters {
-            CompositionLocalProvider(LocalWindowCarry provides carry) { BrowserScreen(state, program) }
+            CompositionLocalProvider(LocalWindowCarry provides carry, LocalSaidOver provides { drops.over }) { BrowserScreen(state, program) }
             // A page that shows it under a loading note (toolkit.ui.showWebApp) takes the note away now.
             toolkit.ui.AppDrawn()
             SideEffect { dialogs.dropping = drops.over }
@@ -243,6 +248,10 @@ fun BrowserScreen(state: HostDocuments, program: EditorProgram) {
     androidx.compose.runtime.DisposableEffect(keys) {
         val stop = PageKeys(keys).listen()
         onDispose { stop() }
+    }
+    androidx.compose.runtime.DisposableEffect(state) {
+        PageWindow.documents = state
+        onDispose { if (PageWindow.documents === state) PageWindow.documents = null }
     }
     val reporter = rememberPageReporter(state, program)
     val desktopApp = remember(program) { desktopAppOffer(program) }

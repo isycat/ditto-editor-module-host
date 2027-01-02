@@ -14,7 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import com.isycat.editormodule.extension.EditorDocument
 import toolkit.ui.Theme
 import androidx.compose.ui.input.key.Key
@@ -82,6 +86,7 @@ fun HostScreen(
     ) {
         // The bar and the notices leave the editing keys where a press on them found them.
         androidx.compose.runtime.CompositionLocalProvider(LocalKeysBeforePress provides keysBefore, LocalAreas provides areas, LocalWindowSides provides sides, LocalCarryHere provides carry) {
+            if (state is com.isycat.editormodule.host.GuestDocuments) return@CompositionLocalProvider GuestBody(state, program, front)
             Box(Modifier.windowArea(WindowArea.TITLE).hearsKeysHeld(sides), propagateMinConstraints = true) { HostTitleBar(state, program, controls, torn, tearsOff, carry, onSearch) }
             HostBody(state, program, front, torn, fileTypes)
             if (com.isycat.compose.ditto.Ditto.touch) HostBottomBar(state, program, torn)
@@ -89,6 +94,18 @@ fun HostScreen(
     }
 }
 
+/**
+ * What a guest in another program's window shows there ([com.isycat.editormodule.host.GuestDocuments]): its document in
+ * front, or the page of its settings, with no bar of its own. What the program keeps in its bar runs there, unseen.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.GuestBody(state: com.isycat.editormodule.host.GuestDocuments, program: EditorProgram, front: EditorDocument?) {
+    Box(Modifier.weight(1f)) {
+        androidx.compose.foundation.layout.Row(Modifier.requiredSize(0.dp).clipToBounds().clearAndSetSemantics {}) { program.barStart(this, state) }
+        Column(Modifier.fillMaxSize()) { HostBody(state, program, front, torn = null) }
+        state.page?.let { page -> Box(Modifier.fillMaxSize().background(Theme.colors.window)) { page.Body(Modifier.fillMaxSize()) } }
+    }
+}
 
 /** What a page hears carried over all of itself, not the window's content; null in a window, which hears it by itself ([filesCarried]). */
 internal val LocalWindowCarry = androidx.compose.runtime.staticCompositionLocalOf<WindowCarry?> { null }

@@ -95,6 +95,7 @@ public final class toolkit/appshell/InterfaceSettings {
 	public final fun getAsksActionBar ()Z
 	public final fun getBlurDialogs ()Z
 	public final fun getChanged ()Z
+	public final fun getChosen ()Ljava/util/List;
 	public final fun getInterfaceSize ()D
 	public final fun getKeepUnsavedWork ()Z
 	public final fun getLanguage ()Ljava/lang/String;
@@ -104,6 +105,7 @@ public final class toolkit/appshell/InterfaceSettings {
 	public final fun getTabLook ()Lcom/isycat/compose/ditto/TabLook;
 	public final fun getWideWindowButtons ()Z
 	public final fun onKeepUnsavedWorkChanged (Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function0;
+	public final fun readAgain ()V
 	public final fun reset ()V
 	public final fun stepInterfaceSize (I)V
 }
@@ -181,6 +183,7 @@ public final class toolkit/appshell/PreferencesPage {
 	public static final field Companion Ltoolkit/appshell/PreferencesPage$Companion;
 	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function3;)V
 	public synthetic fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun Body (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public final fun getDescription ()Ljava/lang/String;
 	public final fun getIcon ()Landroidx/compose/ui/graphics/vector/ImageVector;
 	public final fun getId ()Ljava/lang/String;

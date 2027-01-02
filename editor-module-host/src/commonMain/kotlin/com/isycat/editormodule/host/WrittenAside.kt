@@ -112,3 +112,7 @@ internal class WrittenAside(private val base: FileStore) : FileStore {
         }
     }
 }
+
+/** What [snapshot] writes to [file], by path, where no file of [files] changes: for a program that has it written elsewhere. */
+suspend fun writtenFiles(files: FileStore, snapshot: DocumentSnapshot, file: FilePath): Map<FilePath, ByteArray> =
+    WrittenAside(files).also { snapshot.write(it, file) }.taken()

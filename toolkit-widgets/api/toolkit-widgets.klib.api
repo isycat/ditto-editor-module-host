@@ -1055,6 +1055,7 @@ final class toolkit.ui/NoticeClearance { // toolkit.ui/NoticeClearance|null[0]
 final class toolkit.ui/PopupPlaces { // toolkit.ui/PopupPlaces|null[0]
     constructor <init>() // toolkit.ui/PopupPlaces.<init>|<init>(){}[0]
 
+    final fun noticesOver(androidx.compose.ui.geometry/Rect): kotlin.collections/List<androidx.compose.ui.geometry/Rect> // toolkit.ui/PopupPlaces.noticesOver|noticesOver(androidx.compose.ui.geometry.Rect){}[0]
     final fun over(androidx.compose.ui.geometry/Rect): kotlin/Boolean // toolkit.ui/PopupPlaces.over|over(androidx.compose.ui.geometry.Rect){}[0]
     final fun underNotices(androidx.compose.ui.geometry/Rect): androidx.compose.ui.geometry/Rect // toolkit.ui/PopupPlaces.underNotices|underNotices(androidx.compose.ui.geometry.Rect){}[0]
 }
@@ -2178,7 +2179,9 @@ final class toolkit.ui/PageFiles { // toolkit.ui/PageFiles|null[0]
 // Targets: [wasmJs]
 final object toolkit.ui/PagePictures { // toolkit.ui/PagePictures|null[0]
     final fun canvas(kotlin/Function0<org.w3c.dom/HTMLCanvasElement?>, kotlin/Function1<kotlin/Function0<kotlin/Unit>, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // toolkit.ui/PagePictures.canvas|canvas(kotlin.Function0<org.w3c.dom.HTMLCanvasElement?>;kotlin.Function1<kotlin.Function0<kotlin.Unit>,kotlin.Unit>){}[0]
+    final fun join(kotlin/Function2<kotlin.js/JsAny, kotlin/Function0<kotlin/Unit>, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // toolkit.ui/PagePictures.join|join(kotlin.Function2<kotlin.js.JsAny,kotlin.Function0<kotlin.Unit>,kotlin.Unit>){}[0]
     final suspend fun capture(): org.jetbrains.skia/Bitmap // toolkit.ui/PagePictures.capture|capture(){}[0]
+    final suspend fun keepIn(kotlin.js/JsAny, org.w3c.dom/Element) // toolkit.ui/PagePictures.keepIn|keepIn(kotlin.js.JsAny;org.w3c.dom.Element){}[0]
 }
 
 // Targets: [wasmJs]

@@ -150,7 +150,7 @@ class HostMenu internal constructor(state: HostDocuments, program: EditorProgram
     val program: List<MenuItem> = given.map { if (it === view) it.after(panels) else it }
 
     /** Every row, the program's own too, in the order the host has them in by itself. */
-    internal fun standard(): List<MenuItem> = buildList {
+    fun standard(): List<MenuItem> = buildList {
         add(new)
         addAll(program)
         add(MenuItem.SEPARATOR)

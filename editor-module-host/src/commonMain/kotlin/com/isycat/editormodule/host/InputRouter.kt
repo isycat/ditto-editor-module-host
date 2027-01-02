@@ -266,6 +266,9 @@ class InputRouter(private val state: HostDocuments, val text: TextFocus, private
     /** [pressed] where nothing in the interface has the keyboard: every step at once. Whether it was taken. */
     fun only(pressed: KeyChord): Boolean = first(pressed) || last(pressed)
 
+    /** Whether [pressed] is the field's now typed in, for a program that hands its keys on to another. */
+    fun leavesToField(pressed: KeyChord): Boolean = typed(pressed)
+
     private fun typed(pressed: KeyChord): Boolean = text.typing && pressed.isAFields
 
     /**

@@ -39,6 +39,8 @@ class ElementSurface(val element: HTMLElement) : EditorSurface, AutoCloseable {
             top = "${over.top + bounds.y / scale}px"
             width = "${bounds.width / scale}px"
             height = "${bounds.height / scale}px"
+            // Over the canvas also where that is over a guest's view ([PageGuest]).
+            zIndex = "1"
             visibility = "visible"
         }
         // Beside the element whose shadow tree the canvas is in, and after it, so over it.

@@ -25,8 +25,8 @@ private class ProcessState<T>(initial: T) : MutableState<T> {
     @Volatile
     private var kept = initial
 
-    /** Set anew with each change, which is all it says. Made in a snapshot of its own, it has the record every snapshot reads. */
-    private val changes: MutableState<Unit> = Snapshot.withMutableSnapshot { mutableStateOf(Unit, neverEqualPolicy()) }
+    /** Set anew with each change, which is all it says. Made in a snapshot of its own, it has the record every snapshot reads; begun outside any, as one in a snapshot that only reads (a `snapshotFlow`) can not be. */
+    private val changes: MutableState<Unit> = Snapshot.global { Snapshot.withMutableSnapshot { mutableStateOf(Unit, neverEqualPolicy()) } }
 
     override var value: T
         get() {

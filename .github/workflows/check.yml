@@ -194,6 +194,8 @@ jobs:
                   npm install --no-save playwright@1
                   npx playwright install --with-deps chromium
                   node .github/scripts/browser-shot.mjs http://localhost:8137/ build/browser-shots
+                  # Notes with another program as its guest: the same program's modules, as two (docs/page-guests.md).
+                  node .github/scripts/page-guest.mjs build/wasm/packages/editor-module-host-editor-module-browser-app/kotlin build/browser-shots
                   # Also in the log, for a reader that can fetch the run's log but not its artifacts.
                   for f in build/browser-shots/*.png; do echo "picture-base64 $(basename "$f") $(base64 -w0 "$f")"; done
 

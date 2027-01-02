@@ -93,6 +93,8 @@ final class <#A: toolkit.appshell.keys/KeyCommand> toolkit.appshell.keys/Keymap 
 
     final var asking // toolkit.appshell.keys/Keymap.asking|{}asking[0]
         final fun <get-asking>(): kotlin/Boolean // toolkit.appshell.keys/Keymap.asking.<get-asking>|<get-asking>(){}[0]
+    final var changes // toolkit.appshell.keys/Keymap.changes|{}changes[0]
+        final fun <get-changes>(): kotlin/Int // toolkit.appshell.keys/Keymap.changes.<get-changes>|<get-changes>(){}[0]
     final var commands // toolkit.appshell.keys/Keymap.commands|{}commands[0]
         final fun <get-commands>(): kotlin.collections/List<#A> // toolkit.appshell.keys/Keymap.commands.<get-commands>|<get-commands>(){}[0]
     final var held // toolkit.appshell.keys/Keymap.held|{}held[0]
@@ -123,6 +125,7 @@ final class <#A: toolkit.appshell.keys/KeyCommand> toolkit.appshell.keys/Keymap 
     final fun leaveOut(kotlin.collections/Set<#A>) // toolkit.appshell.keys/Keymap.leaveOut|leaveOut(kotlin.collections.Set<1:0>){}[0]
     final fun nameProblem(kotlin/String): kotlin/String? // toolkit.appshell.keys/Keymap.nameProblem|nameProblem(kotlin.String){}[0]
     final fun owner(toolkit.appshell.keys/KeyChord, kotlin.collections/Set<toolkit.appshell.keys/KeyScope> = ...): #A? // toolkit.appshell.keys/Keymap.owner|owner(toolkit.appshell.keys.KeyChord;kotlin.collections.Set<toolkit.appshell.keys.KeyScope>){}[0]
+    final fun readAgain() // toolkit.appshell.keys/Keymap.readAgain|readAgain(){}[0]
     final fun remove(): toolkit.appshell.keys/Keymap.RemovedScheme? // toolkit.appshell.keys/Keymap.remove|remove(){}[0]
     final fun rename(kotlin/String): kotlin/String? // toolkit.appshell.keys/Keymap.rename|rename(kotlin.String){}[0]
     final fun reset(toolkit.appshell.keys/KeyCommand) // toolkit.appshell.keys/Keymap.reset|reset(toolkit.appshell.keys.KeyCommand){}[0]

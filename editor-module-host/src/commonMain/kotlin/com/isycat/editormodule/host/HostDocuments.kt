@@ -197,6 +197,7 @@ open class HostDocuments(
             forgetKept(document)
             locked(typed) { typed.removeAll { it.first === document } }
             runCatching { document.close() }.onFailure { log.warning("${document.title} did not close cleanly: ${it.message}") }
+            left(document)
         }
     })
 
@@ -453,7 +454,7 @@ open class HostDocuments(
     }
 
     /** Shows Preferences, turned to the page [page] names, by its id or title; where null, to the page it shows, the first as it opens. */
-    fun openPreferences(page: String? = null) {
+    open fun openPreferences(page: String? = null) {
         if (page != null) {
             preferencesFirst = page
             preferencesListed = false
@@ -739,6 +740,15 @@ open class HostDocuments(
         if (files.isNotEmpty()) tidy("${document.title}'s kept work", within) { recovery.delete(files) }
     }
 
+    /** [document] is closed, whatever closed it. */
+    internal open fun left(document: EditorDocument) {}
+
+    /** Has [document], read as one of [type], among those open without showing it, as where another program's window does. */
+    internal fun adopt(document: EditorDocument, type: FileDocumentType) {
+        typed(document, type)
+        if (document !in documents) documents += document
+    }
+
     /** The file types it opens, as its modules added them. */
     private val types: List<FileDocumentType> get() = extensions.files
 
@@ -757,7 +767,7 @@ open class HostDocuments(
         typed += document to type
     }
 
-    private fun typeOf(document: EditorDocument): FileDocumentType? =
+    internal fun typeOf(document: EditorDocument): FileDocumentType? =
         locked(typed) { typed.firstOrNull { it.first === document }?.second } ?: types.singleOrNull() ?: document.file?.let { file -> extensions.typesNaming(file).singleOrNull() }
 
     /** Shows [document], new, of [type]: what Save as offers it and its crash copies are kept as. */
@@ -806,7 +816,7 @@ open class HostDocuments(
      * Shows [document], in a tab of its own once it is new, in the window in use; one open in another window comes
      * forward there, its window asked to come forward too.
      */
-    fun show(document: EditorDocument) {
+    open fun show(document: EditorDocument) {
         val window = windows.windowOf(document)
         // In sight already on the side not in use: nothing comes forward that would take the keyboard by itself.
         val inSight = document in documents && active === window && splitOf(window).let { it.split && it.inSecond != windows.inSecond(document) && it.frontOf(!it.inSecond) === document }
@@ -990,13 +1000,13 @@ open class HostDocuments(
     var searchDismiss: (() -> Unit)? = null
 
     /** Shows the program's start, where a new document begins. */
-    fun showStart() {
+    open fun showStart() {
         front = null
         if (active == null) middle = null
     }
 
     /** What New does: a new document at once where the program makes one so ([newMakesDocument]), else its start. */
-    fun newDocument() {
+    open fun newDocument() {
         if (newMakesDocument && extensions.files.any(::new)) return
         showStart()
     }
@@ -1134,7 +1144,7 @@ open class HostDocuments(
      * Opens [file], or brings it forward if it is open already; a file that does not read says why in [problem]. A file
      * newly opened takes the preview tab's place where it shows a preview ([previews]), as a tab of its own.
      */
-    fun open(file: FilePath) {
+    open fun open(file: FilePath) {
         if (worksWhereOpened && workspace == null && noneOpen && opening.isEmpty()) {
             // Its directory found off the interface's thread, as a program may look at the disk for it ([directoryOf]).
             opening.add(file)
@@ -1248,7 +1258,7 @@ open class HostDocuments(
      * Opens [file] in the preview tab, as a click on it in a file tree does: the document previewed before closes as it
      * shows, unless it was edited or kept ([keep]). A file open already comes forward as it is.
      */
-    fun preview(file: FilePath) {
+    open fun preview(file: FilePath) {
         val normal = file
         openOf(normal)?.let { return show(it) }
         open(normal) { opened ->
@@ -1265,7 +1275,7 @@ open class HostDocuments(
     }
 
     /** Puts [with] where [document] is among the tabs, showing, and closes [document], its unsaved changes dropped. */
-    fun replace(document: EditorDocument, with: EditorDocument) {
+    open fun replace(document: EditorDocument, with: EditorDocument) {
         val at = documents.indexOf(document)
         if (previewing === document) previewing = with
         open.drop(document)
@@ -1309,7 +1319,7 @@ open class HostDocuments(
     }
 
     /** Asks which of the program's files to open, then opens it. */
-    fun chooseFile() {
+    open fun chooseFile() {
         scope.launch {
             val directory = worksOn?.let { fileOf(it).parent } ?: recent.firstOrNull()?.parent
             // One that takes any file names none: the dialog then shows all, and has the named ones as a kind to choose.
@@ -1336,7 +1346,7 @@ open class HostDocuments(
     }
 
     /** Saves [document] where it was saved last, or asks where for one never saved; then does [then]. */
-    fun save(document: EditorDocument, then: () -> Unit = {}) {
+    open fun save(document: EditorDocument, then: () -> Unit = {}) {
         if (document is PreferencesDocument) return then()
         com.isycat.compose.ditto.keepTyped()
         if (document.untitled) return saveAs(document, then)
@@ -1351,7 +1361,7 @@ open class HostDocuments(
      * left for Save, which asks where; one that is not code ([EditorDocument.savesByItself], docs/ux-standards.md U7)
      * waits for Save, its work kept against a crash meanwhile ([keepUnsaved]).
      */
-    fun autoSave() {
+    open fun autoSave() {
         if (!toolkit.ui.AutoSave.enabled) return
         for (document in works()) {
             if (!document.savesByItself || !document.canAutoSave || !document.dirty || document.untitled || !autoSaving.add(document)) continue
@@ -1369,7 +1379,7 @@ open class HostDocuments(
     fun editsMade(): Int = documents.sumOf { (it.undo?.history?.size ?: 0) * 31 + (if (it.dirty) 1 else 0) }
 
     /** Asks where to save [document], saves it there, then does [then]. */
-    fun saveAs(document: EditorDocument, then: () -> Unit = {}) {
+    open fun saveAs(document: EditorDocument, then: () -> Unit = {}) {
         if (document is PreferencesDocument) return then()
         com.isycat.compose.ditto.keepTyped()
         val own = typeOf(document)?.extensions.orEmpty()
@@ -1413,7 +1423,7 @@ open class HostDocuments(
      * it was, and its file as it is. One that writes its own file alone (no snapshot) gives that file, once saved.
      * [problem] says what failed.
      */
-    fun download(document: EditorDocument) {
+    open fun download(document: EditorDocument) {
         if (document is PreferencesDocument || !platform.downloads) return
         scope.launch {
             try {
@@ -1474,7 +1484,7 @@ open class HostDocuments(
     }
 
     /** Closes [document], asking first if it has work unsaved. */
-    fun close(document: EditorDocument) {
+    open fun close(document: EditorDocument) {
         if (!closes(document)) return
         if (document is PreferencesDocument) preferencesOpen = false else open.close(document)
     }
@@ -1631,7 +1641,7 @@ open class HostDocuments(
     }
 
     /** [document] is saved, in every view of it: nothing is kept of it against a crash any more. */
-    internal fun savedWork(document: EditorDocument) = viewsOf(document).forEach { view ->
+    internal open fun savedWork(document: EditorDocument) = viewsOf(document).forEach { view ->
         recovered.removeAll { it === view }
         forgetKept(view)
     }

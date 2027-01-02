@@ -54,7 +54,7 @@ class Log(private val capacity: Int = 5000, private val file: LogWriter? = null)
      * Made in a snapshot of its own, it has the record every snapshot reads: the first to say something may be another
      * thread, in the middle of a composition that then reads it.
      */
-    private val said = Snapshot.withMutableSnapshot { mutableStateListOf<Entry>() }
+    private val said = Snapshot.global { Snapshot.withMutableSnapshot { mutableStateListOf<Entry>() } }
 
     /**
      * What has been said so far, as a list that never changes: read from any thread, while others add. A composable

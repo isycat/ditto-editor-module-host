@@ -114,6 +114,8 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ConsoleVie
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockLook$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockLook$stableprop|#static{}com_isycat_editormodule_frame_DockLook$stableprop[0]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockPreview$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockPreview$stableprop|#static{}com_isycat_editormodule_frame_DockPreview$stableprop[0]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop|#static{}com_isycat_editormodule_frame_EditorBounds$stableprop[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Document$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Document$stableprop|#static{}com_isycat_editormodule_frame_GuestShown_Document$stableprop[0]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Page$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Page$stableprop|#static{}com_isycat_editormodule_frame_GuestShown_Page$stableprop[0]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop|#static{}com_isycat_editormodule_frame_LayerWindows$stableprop[0]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_StartBar$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StartBar$stableprop|#static{}com_isycat_editormodule_frame_StartBar$stableprop[0]
 
@@ -141,6 +143,8 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ConsoleVie
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockLook$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockLook$stableprop_getter|com_isycat_editormodule_frame_DockLook$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockPreview$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_DockPreview$stableprop_getter|com_isycat_editormodule_frame_DockPreview$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_EditorBounds$stableprop_getter|com_isycat_editormodule_frame_EditorBounds$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Document$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Document$stableprop_getter|com_isycat_editormodule_frame_GuestShown_Document$stableprop_getter(){}[0]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Page$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_GuestShown_Page$stableprop_getter|com_isycat_editormodule_frame_GuestShown_Page$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_LayerWindows$stableprop_getter|com_isycat_editormodule_frame_LayerWindows$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_StartBar$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_StartBar$stableprop_getter|com_isycat_editormodule_frame_StartBar$stableprop_getter(){}[0]
 final fun com.isycat.editormodule.frame/hostPreferencesPages(com.isycat.editormodule.host/HostDocuments, com.isycat.editormodule.host/EditorProgram): kotlin.collections/List<toolkit.appshell/PreferencesPage> // com.isycat.editormodule.frame/hostPreferencesPages|hostPreferencesPages(com.isycat.editormodule.host.HostDocuments;com.isycat.editormodule.host.EditorProgram){}[0]
@@ -684,6 +688,22 @@ final class com.isycat.editormodule.frame/PageDrops { // com.isycat.editormodule
 }
 
 // Targets: [wasmJs]
+final class com.isycat.editormodule.frame/PageGuest { // com.isycat.editormodule.frame/PageGuest|null[0]
+    constructor <init>(kotlin/String) // com.isycat.editormodule.frame/PageGuest.<init>|<init>(kotlin.String){}[0]
+
+    final val loaded // com.isycat.editormodule.frame/PageGuest.loaded|{}loaded[0]
+        final fun <get-loaded>(): kotlin/Boolean // com.isycat.editormodule.frame/PageGuest.loaded.<get-loaded>|<get-loaded>(){}[0]
+    final val noticeTop // com.isycat.editormodule.frame/PageGuest.noticeTop|{}noticeTop[0]
+        final fun <get-noticeTop>(): androidx.compose.ui.unit/Dp // com.isycat.editormodule.frame/PageGuest.noticeTop.<get-noticeTop>|<get-noticeTop>(){}[0]
+
+    final fun fileType(kotlin/String, kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin.collections/List<kotlin/String>, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/List<com.isycat.editormodule.extension/SaveType> = ..., kotlin/String? = ...): com.isycat.editormodule.extension/FileDocumentType // com.isycat.editormodule.frame/PageGuest.fileType|fileType(kotlin.String;kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.collections.List<kotlin.String>;kotlin.collections.List<kotlin.String>;kotlin.collections.List<com.isycat.editormodule.extension.SaveType>;kotlin.String?){}[0]
+    final fun holds(com.isycat.editormodule.extension/EditorDocument?): kotlin/Boolean // com.isycat.editormodule.frame/PageGuest.holds|holds(com.isycat.editormodule.extension.EditorDocument?){}[0]
+    final fun menu(com.isycat.editormodule.host/HostMenu): kotlin.collections/List<toolkit.ui/MenuItem> // com.isycat.editormodule.frame/PageGuest.menu|menu(com.isycat.editormodule.host.HostMenu){}[0]
+    final fun pages(): kotlin.collections/List<toolkit.appshell/PreferencesPage> // com.isycat.editormodule.frame/PageGuest.pages|pages(){}[0]
+    final fun searchables(): kotlin.collections/List<toolkit.ui/SearchResult> // com.isycat.editormodule.frame/PageGuest.searchables|searchables(){}[0]
+}
+
+// Targets: [wasmJs]
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserComputerFiles$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserComputerFiles$stableprop|#static{}com_isycat_editormodule_frame_BrowserComputerFiles$stableprop[0]
 
 // Targets: [wasmJs]
@@ -702,6 +722,13 @@ final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_ElementSur
 final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageDrops$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageDrops$stableprop|#static{}com_isycat_editormodule_frame_PageDrops$stableprop[0]
 
 // Targets: [wasmJs]
+final val com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageGuest$stableprop // com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageGuest$stableprop|#static{}com_isycat_editormodule_frame_PageGuest$stableprop[0]
+
+// Targets: [wasmJs]
+final val com.isycat.editormodule.frame/programAddress // com.isycat.editormodule.frame/programAddress|{}programAddress[0]
+    final fun <get-programAddress>(): kotlin/String // com.isycat.editormodule.frame/programAddress.<get-programAddress>|<get-programAddress>(){}[0]
+
+// Targets: [wasmJs]
 final fun com.isycat.editormodule.frame/BrowserDialogLayer(com.isycat.editormodule.frame/BrowserDialogs, androidx.compose.runtime/Composer?, kotlin/Int) // com.isycat.editormodule.frame/BrowserDialogLayer|BrowserDialogLayer(com.isycat.editormodule.frame.BrowserDialogs;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 
 // Targets: [wasmJs]
@@ -712,6 +739,9 @@ final fun com.isycat.editormodule.frame/BrowserScreen(com.isycat.editormodule.ho
 
 // Targets: [wasmJs]
 final fun com.isycat.editormodule.frame/EmbeddedElement(com.isycat.editormodule.frame/ElementSurface, androidx.compose.ui/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.isycat.editormodule.frame/EmbeddedElement|EmbeddedElement(com.isycat.editormodule.frame.ElementSurface;androidx.compose.ui.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/behindInterface(androidx.compose.runtime/Composer?, kotlin/Int): org.w3c.dom/HTMLElement // com.isycat.editormodule.frame/behindInterface|behindInterface(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 
 // Targets: [wasmJs]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserComputerFiles$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_BrowserComputerFiles$stableprop_getter|com_isycat_editormodule_frame_BrowserComputerFiles$stableprop_getter(){}[0]
@@ -730,6 +760,9 @@ final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_ElementSur
 
 // Targets: [wasmJs]
 final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageDrops$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageDrops$stableprop_getter|com_isycat_editormodule_frame_PageDrops$stableprop_getter(){}[0]
+
+// Targets: [wasmJs]
+final fun com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageGuest$stableprop_getter(): kotlin/Int // com.isycat.editormodule.frame/com_isycat_editormodule_frame_PageGuest$stableprop_getter|com_isycat_editormodule_frame_PageGuest$stableprop_getter(){}[0]
 
 // Targets: [wasmJs]
 final fun com.isycat.editormodule.frame/runBrowserEditor(com.isycat.editormodule.host/EditorProgram, kotlin.collections/List<com.isycat.editormodule.extension/EditorExtension>, com.isycat.editormodule.host/HostSettings<com.isycat.editormodule/Command>? = ..., com.isycat.editormodule.host/HostPlatform = ..., kotlin/Function1<com.isycat.editormodule.host/EditorSession, com.isycat.editormodule.host/HostDocuments> = ..., androidx.compose.ui.graphics.painter/Painter? = ...) // com.isycat.editormodule.frame/runBrowserEditor|runBrowserEditor(com.isycat.editormodule.host.EditorProgram;kotlin.collections.List<com.isycat.editormodule.extension.EditorExtension>;com.isycat.editormodule.host.HostSettings<com.isycat.editormodule.Command>?;com.isycat.editormodule.host.HostPlatform;kotlin.Function1<com.isycat.editormodule.host.EditorSession,com.isycat.editormodule.host.HostDocuments>;androidx.compose.ui.graphics.painter.Painter?){}[0]

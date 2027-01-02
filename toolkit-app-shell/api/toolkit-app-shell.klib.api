@@ -215,6 +215,8 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
 
     final val changed // toolkit.appshell/InterfaceSettings.changed|{}changed[0]
         final fun <get-changed>(): kotlin/Boolean // toolkit.appshell/InterfaceSettings.changed.<get-changed>|<get-changed>(){}[0]
+    final val chosen // toolkit.appshell/InterfaceSettings.chosen|{}chosen[0]
+        final fun <get-chosen>(): kotlin.collections/List<kotlin/Any?> // toolkit.appshell/InterfaceSettings.chosen.<get-chosen>|<get-chosen>(){}[0]
     final val shownLanguage // toolkit.appshell/InterfaceSettings.shownLanguage|{}shownLanguage[0]
         final fun <get-shownLanguage>(): toolkit.text/Language // toolkit.appshell/InterfaceSettings.shownLanguage.<get-shownLanguage>|<get-shownLanguage>(){}[0]
 
@@ -249,6 +251,7 @@ final class toolkit.appshell/InterfaceSettings { // toolkit.appshell/InterfaceSe
     final fun chooseTabLook(com.isycat.compose.ditto/TabLook) // toolkit.appshell/InterfaceSettings.chooseTabLook|chooseTabLook(com.isycat.compose.ditto.TabLook){}[0]
     final fun chooseWideWindowButtons(kotlin/Boolean) // toolkit.appshell/InterfaceSettings.chooseWideWindowButtons|chooseWideWindowButtons(kotlin.Boolean){}[0]
     final fun onKeepUnsavedWorkChanged(kotlin/Function1<kotlin/Boolean, kotlin/Unit>): kotlin/Function0<kotlin/Unit> // toolkit.appshell/InterfaceSettings.onKeepUnsavedWorkChanged|onKeepUnsavedWorkChanged(kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
+    final fun readAgain() // toolkit.appshell/InterfaceSettings.readAgain|readAgain(){}[0]
     final fun reset() // toolkit.appshell/InterfaceSettings.reset|reset(){}[0]
     final fun stepInterfaceSize(kotlin/Int) // toolkit.appshell/InterfaceSettings.stepInterfaceSize|stepInterfaceSize(kotlin.Int){}[0]
 
@@ -292,6 +295,8 @@ final class toolkit.appshell/PreferencesPage { // toolkit.appshell/PreferencesPa
         final fun <get-title>(): kotlin/String // toolkit.appshell/PreferencesPage.title.<get-title>|<get-title>(){}[0]
     final val withPages // toolkit.appshell/PreferencesPage.withPages|{}withPages[0]
         final fun <get-withPages>(): kotlin.collections/List<toolkit.appshell/PreferencesPage> // toolkit.appshell/PreferencesPage.withPages.<get-withPages>|<get-withPages>(){}[0]
+
+    final fun Body(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int) // toolkit.appshell/PreferencesPage.Body|Body(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 
     final object Companion { // toolkit.appshell/PreferencesPage.Companion|null[0]
         final fun of(kotlin/String, androidx.compose.ui.graphics.vector/ImageVector, kotlin/String, kotlin/String = ..., kotlin.collections/List<toolkit.appshell/PreferencesPage> = ..., kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>? = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, com.isycat.compose.ditto/SettingsAside?> = ..., kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin.collections/List<com.isycat.compose.ditto/SettingsSection>>): toolkit.appshell/PreferencesPage // toolkit.appshell/PreferencesPage.Companion.of|of(kotlin.String;androidx.compose.ui.graphics.vector.ImageVector;kotlin.String;kotlin.String;kotlin.collections.List<toolkit.appshell.PreferencesPage>;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,com.isycat.compose.ditto.SettingsAside?>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.collections.List<com.isycat.compose.ditto.SettingsSection>>){}[0]

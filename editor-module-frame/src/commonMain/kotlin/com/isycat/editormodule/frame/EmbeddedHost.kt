@@ -10,6 +10,9 @@ import toolkit.appshell.keys.KeyChord
  */
 internal val LocalEmbeddedObscured = staticCompositionLocalOf<() -> Boolean> { { false } }
 
+/** Whether the window says something over all it holds that is no popup of its own, as what letting a file go does: a guest's view then shows whole beneath it. */
+internal val LocalSaidOver = staticCompositionLocalOf<() -> Boolean> { { false } }
+
 /** Returns OS keyboard focus to the host window (e.g. after an embedded child surface hides, closes, or triggers a host command). */
 internal val LocalHostFocus = staticCompositionLocalOf<() -> Unit> { {} }
 

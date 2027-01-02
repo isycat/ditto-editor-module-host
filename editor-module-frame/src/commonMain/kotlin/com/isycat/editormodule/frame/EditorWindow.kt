@@ -202,6 +202,8 @@ fun EditorWindow(
         }
         handled
     } }
+    val saysOver = LocalSaidOver.current
+    val saidOver = remember(state, keys, saysOver) { { saysOver() || keys.pending != null || state.waitingFor != null } }
     // A menu or quick search has the keyboard to itself: what sees each of the window's keys first sees theirs too.
     val seesFirst = androidx.compose.runtime.rememberUpdatedState(onPreviewKey)
     val layerKeys = remember(keys) { { event: KeyEvent -> seesFirst.value(event) || keys.overheard(event) } }
@@ -216,6 +218,7 @@ fun EditorWindow(
         LocalPreferencesContent provides { modifier -> PreferencesPages(state, program, modifier) },
         LocalOpensWindows provides (beside != null || LocalOpensWindows.current),
         LocalEmbeddedObscured provides obscured,
+        LocalSaidOver provides saidOver,
         LocalEmbeddedKeyHandler provides embeddedKey,
         toolkit.ui.LocalPopupPlaces provides (toolkit.ui.LocalPopupPlaces.current ?: remember { toolkit.ui.PopupPlaces() }),
     ) {
@@ -255,6 +258,8 @@ fun EditorWindow(
             ShortcutsDialog(state.settings.keymap, groups, onPreviewKey) { state.shortcutsOpen = false }
         }
         SavePrompt(state.open, torn) { tabIcon(program, it) }
+        // The window a guest is in asks these itself.
+        if (state is com.isycat.editormodule.host.GuestDocuments) return@CompositionLocalProvider
         if (torn == null && state.aboutOpen) AboutProgram(state, program)
         if (torn == null && state.takesInput) AsksActionBar(state, program)
         if (torn == null && state.updates != null) AsksToUpdate(state, program)
